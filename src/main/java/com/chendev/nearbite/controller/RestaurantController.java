@@ -1,0 +1,47 @@
+package com.chendev.nearbite.controller;
+
+import com.chendev.nearbite.dto.RestaurantDto;
+import com.chendev.nearbite.service.RestaurantService;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+
+@RestController
+@RequestMapping("/api/restaurants")
+public class RestaurantController {
+
+    private final RestaurantService restaurantService;
+
+    public RestaurantController(RestaurantService restaurantService) {
+        this.restaurantService = restaurantService;
+    }
+
+    @GetMapping
+    public ResponseEntity<List<RestaurantDto>> getAllRestaurants() {
+        return ResponseEntity.ok(restaurantService.getAllRestaurants());
+    }
+
+    @GetMapping("/{id}")
+    public ResponseEntity<RestaurantDto> getRestaurantById(@PathVariable Long id) {
+        return ResponseEntity.ok(restaurantService.getRestaurantById(id));
+    }
+
+    @PostMapping
+    public ResponseEntity<RestaurantDto> createRestaurant(@RequestBody RestaurantDto dto) {
+        RestaurantDto created = restaurantService.createRestaurant(dto);
+        return ResponseEntity.status(HttpStatus.CREATED).body(created);
+    }
+
+    @PutMapping("/{id}")
+    public ResponseEntity<RestaurantDto> updateRestaurant(@PathVariable Long id, @RequestBody RestaurantDto dto) {
+        return ResponseEntity.ok(restaurantService.updateRestaurant(id, dto));
+    }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> deleteRestaurant(@PathVariable Long id) {
+        restaurantService.deleteRestaurant(id);
+        return ResponseEntity.noContent().build();
+    }
+}
