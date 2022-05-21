@@ -3,11 +3,14 @@ package com.chendev.nearbite.dto;
 import com.chendev.nearbite.model.Restaurant;
 import com.chendev.nearbite.model.enums.CuisineType;
 import lombok.Data;
+import javax.validation.constraints.NotBlank;
 
 @Data
 public class RestaurantDto {
 
     private Long id;
+
+    @NotBlank(message = "Restaurant name is required")
     private String name;
     private String description;
     private String address;
