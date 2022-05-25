@@ -3,11 +3,14 @@ package com.chendev.nearbite.controller;
 import com.chendev.nearbite.dto.LoginRequest;
 import com.chendev.nearbite.dto.SignupRequest;
 import com.chendev.nearbite.model.User;
+import com.chendev.nearbite.security.JwtTokenProvider;
 import com.chendev.nearbite.service.UserService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
-
 import javax.validation.Valid;
 import java.util.HashMap;
 import java.util.Map;
@@ -17,9 +20,14 @@ import java.util.Map;
 public class AuthController {
 
     private final UserService userService;
+    private final AuthenticationManager authenticationManager;
+    private final JwtTokenProvider tokenProvider;
 
-    public AuthController(UserService userService) {
+    public AuthController(UserService userService, AuthenticationManager authenticationManager,
+                          JwtTokenProvider tokenProvider) {
         this.userService = userService;
+        this.authenticationManager = authenticationManager;
+        this.tokenProvider = tokenProvider;
     }
 
     @PostMapping("/register")
@@ -36,14 +44,15 @@ public class AuthController {
 
     @PostMapping("/login")
     public ResponseEntity<Map<String, Object>> login(@Valid @RequestBody LoginRequest request) {
-        User user = userService.login(request.getEmail(), request.getPassword());
+        Authentication authentication = authenticationManager.authenticate(
+                new UsernamePasswordAuthenticationToken(request.getEmail(), request.getPassword())
+        );
 
-        // just return user info for now, will add JWT token later
+        String token = tokenProvider.generateToken(authentication);
+
         Map<String, Object> response = new HashMap<>();
-        response.put("message", "Login successful");
-        response.put("userId", user.getId());
-        response.put("email", user.getEmail());
-        response.put("role", user.getRole());
+        response.put("token", token);
+        response.put("tokenType", "Bearer");
         return ResponseEntity.ok(response);
     }
 }

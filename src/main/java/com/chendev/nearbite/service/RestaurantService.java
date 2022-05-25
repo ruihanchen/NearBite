@@ -10,7 +10,7 @@ public interface RestaurantService {
 
     RestaurantDto getRestaurantById(Long id);
 
-    RestaurantDto createRestaurant(RestaurantDto dto);
+    RestaurantDto createRestaurant(RestaurantDto dto, Long ownerId);
 
     RestaurantDto updateRestaurant(Long id, RestaurantDto dto);
 

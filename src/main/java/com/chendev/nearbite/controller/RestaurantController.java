@@ -1,11 +1,12 @@
 package com.chendev.nearbite.controller;
 
 import com.chendev.nearbite.dto.RestaurantDto;
+import com.chendev.nearbite.security.UserPrincipal;
 import com.chendev.nearbite.service.RestaurantService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
-
 import javax.validation.Valid;
 import java.util.List;
 
@@ -30,8 +31,9 @@ public class RestaurantController {
     }
 
     @PostMapping
-    public ResponseEntity<RestaurantDto> createRestaurant(@Valid @RequestBody RestaurantDto dto) {
-        RestaurantDto created = restaurantService.createRestaurant(dto);
+    public ResponseEntity<RestaurantDto> createRestaurant(@AuthenticationPrincipal UserPrincipal currentUser,
+                                                          @Valid @RequestBody RestaurantDto dto) {
+        RestaurantDto created = restaurantService.createRestaurant(dto, currentUser.getId());
         return ResponseEntity.status(HttpStatus.CREATED).body(created);
     }
 
