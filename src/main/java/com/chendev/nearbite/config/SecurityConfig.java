@@ -33,13 +33,13 @@ public class SecurityConfig extends WebSecurityConfigurerAdapter {
                 .authorizeRequests()
                 .antMatchers("/api/auth/**").permitAll()
                 .antMatchers(HttpMethod.GET, "/api/restaurants/**").permitAll()
-                .antMatchers(HttpMethod.GET, "/api/menu-items/**").permitAll()
+                .antMatchers(HttpMethod.GET, "/api/menu/**").permitAll()
                 .antMatchers(HttpMethod.POST, "/api/restaurants/**").hasRole("OWNER")
                 .antMatchers(HttpMethod.PUT, "/api/restaurants/**").hasRole("OWNER")
                 .antMatchers(HttpMethod.DELETE, "/api/restaurants/**").hasRole("OWNER")
-                .antMatchers(HttpMethod.POST, "/api/menu-items/**").hasRole("OWNER")
-                .antMatchers(HttpMethod.PUT, "/api/menu-items/**").hasRole("OWNER")
-                .antMatchers(HttpMethod.DELETE, "/api/menu-items/**").hasRole("OWNER")
+                .antMatchers(HttpMethod.POST, "/api/menu/**").hasRole("OWNER")
+                .antMatchers(HttpMethod.PUT, "/api/menu/**").hasRole("OWNER")
+                .antMatchers(HttpMethod.DELETE, "/api/menu/**").hasRole("OWNER")
                 .anyRequest().authenticated();
 
         http.addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
