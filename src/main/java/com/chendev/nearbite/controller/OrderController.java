@@ -1,0 +1,40 @@
+package com.chendev.nearbite.controller;
+
+import com.chendev.nearbite.dto.OrderDto;
+import com.chendev.nearbite.dto.PlaceOrderRequest;
+import com.chendev.nearbite.security.UserPrincipal;
+import com.chendev.nearbite.service.OrderService;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+
+@RestController
+@RequestMapping("/api/orders")
+public class OrderController {
+
+    private final OrderService orderService;
+
+    public OrderController(OrderService orderService) {
+        this.orderService = orderService;
+    }
+
+    @PostMapping
+    public ResponseEntity<OrderDto> placeOrder(@AuthenticationPrincipal UserPrincipal currentUser,
+                                               @RequestBody PlaceOrderRequest request) {
+        OrderDto order = orderService.placeOrder(currentUser.getId(), request);
+        return ResponseEntity.status(HttpStatus.CREATED).body(order);
+    }
+
+    @GetMapping
+    public ResponseEntity<List<OrderDto>> getMyOrders(@AuthenticationPrincipal UserPrincipal currentUser) {
+        return ResponseEntity.ok(orderService.getUserOrders(currentUser.getId()));
+    }
+
+    @GetMapping("/{id}")
+    public ResponseEntity<OrderDto> getOrderById(@PathVariable Long id) {
+        return ResponseEntity.ok(orderService.getOrderById(id));
+    }
+}
