@@ -2,6 +2,7 @@ package com.chendev.nearbite.controller;
 
 import com.chendev.nearbite.dto.OrderDto;
 import com.chendev.nearbite.dto.PlaceOrderRequest;
+import com.chendev.nearbite.model.enums.OrderStatus;
 import com.chendev.nearbite.security.UserPrincipal;
 import com.chendev.nearbite.service.OrderService;
 import org.springframework.http.HttpStatus;
@@ -36,5 +37,11 @@ public class OrderController {
     @GetMapping("/{id}")
     public ResponseEntity<OrderDto> getOrderById(@PathVariable Long id) {
         return ResponseEntity.ok(orderService.getOrderById(id));
+    }
+
+    @PutMapping("/{id}/status")
+    public ResponseEntity<OrderDto> updateStatus(@PathVariable Long id,
+                                                 @RequestParam OrderStatus status) {
+        return ResponseEntity.ok(orderService.updateOrderStatus(id, status));
     }
 }

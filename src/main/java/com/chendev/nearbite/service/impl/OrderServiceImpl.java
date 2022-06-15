@@ -96,4 +96,17 @@ public class OrderServiceImpl implements OrderService {
                 .map(OrderDto::fromEntity)
                 .collect(java.util.stream.Collectors.toList());
     }
+
+    @Override
+    public OrderDto updateOrderStatus(Long orderId, OrderStatus newStatus) {
+        Order order = orderRepository.findById(orderId)
+                .orElseThrow(() -> new ResourceNotFoundException("Order not found with id: " + orderId));
+
+        if (!order.getStatus().canTransitionTo(newStatus)) {
+            throw new RuntimeException("Cannot change status from " + order.getStatus() + " to " + newStatus);
+        }
+
+        order.setStatus(newStatus);
+        return OrderDto.fromEntity(orderRepository.save(order));
+    }
 }
