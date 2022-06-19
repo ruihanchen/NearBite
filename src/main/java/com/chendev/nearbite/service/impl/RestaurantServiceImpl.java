@@ -1,13 +1,16 @@
 package com.chendev.nearbite.service.impl;
 
+import com.chendev.nearbite.dto.NearbyRestaurantDto;
 import com.chendev.nearbite.dto.RestaurantDto;
 import com.chendev.nearbite.exception.ResourceNotFoundException;
 import com.chendev.nearbite.model.Restaurant;
 import com.chendev.nearbite.model.User;
+import com.chendev.nearbite.model.enums.CuisineType;
 import com.chendev.nearbite.repository.RestaurantRepository;
 import com.chendev.nearbite.repository.UserRepository;
 import com.chendev.nearbite.service.RestaurantService;
 import org.springframework.stereotype.Service;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -81,5 +84,29 @@ public class RestaurantServiceImpl implements RestaurantService {
             throw new ResourceNotFoundException("Restaurant not found with id: " + id);
         }
         restaurantRepository.deleteById(id);
+    }
+
+    @Override
+    public List<NearbyRestaurantDto> findNearby(double lat, double lng, double radiusMiles) {
+        List<Object[]> results = restaurantRepository.findNearby(lat, lng, radiusMiles);
+        List<NearbyRestaurantDto> nearby = new ArrayList<>();
+
+        for (Object[] row : results) {
+            NearbyRestaurantDto dto = new NearbyRestaurantDto();
+            dto.setId(((Number) row[0]).longValue());
+            dto.setName((String) row[1]);
+            dto.setDescription((String) row[2]);
+            dto.setAddress((String) row[3]);
+            dto.setPhoneNumber((String) row[4]);
+            dto.setLatitude((Double) row[5]);
+            dto.setLongitude((Double) row[6]);
+            if (row[7] != null) {
+                dto.setCuisineType(CuisineType.valueOf((String) row[7]));
+            }
+            dto.setDistance((Double) row[8]);
+            nearby.add(dto);
+        }
+
+        return nearby;
     }
 }

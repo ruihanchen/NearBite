@@ -1,5 +1,6 @@
 package com.chendev.nearbite.controller;
 
+import com.chendev.nearbite.dto.NearbyRestaurantDto;
 import com.chendev.nearbite.dto.RestaurantDto;
 import com.chendev.nearbite.security.UserPrincipal;
 import com.chendev.nearbite.service.RestaurantService;
@@ -23,6 +24,14 @@ public class RestaurantController {
     @GetMapping
     public ResponseEntity<List<RestaurantDto>> getAllRestaurants() {
         return ResponseEntity.ok(restaurantService.getAllRestaurants());
+    }
+
+    @GetMapping("/nearby")
+    public ResponseEntity<List<NearbyRestaurantDto>> getNearbyRestaurants(
+            @RequestParam double lat,
+            @RequestParam double lng,
+            @RequestParam(defaultValue = "5") double radius) {
+        return ResponseEntity.ok(restaurantService.findNearby(lat, lng, radius));
     }
 
     @GetMapping("/{id}")
