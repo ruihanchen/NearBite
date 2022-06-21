@@ -2,6 +2,7 @@ package com.chendev.nearbite.service.impl;
 
 import com.chendev.nearbite.dto.CartItemDto;
 import com.chendev.nearbite.dto.OrderDto;
+import com.chendev.nearbite.dto.OrderStatusUpdate;
 import com.chendev.nearbite.dto.PlaceOrderRequest;
 import com.chendev.nearbite.exception.ResourceNotFoundException;
 import com.chendev.nearbite.model.MenuItem;
@@ -14,6 +15,7 @@ import com.chendev.nearbite.repository.OrderRepository;
 import com.chendev.nearbite.repository.UserRepository;
 import com.chendev.nearbite.service.CartService;
 import com.chendev.nearbite.service.OrderService;
+import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -28,13 +30,16 @@ public class OrderServiceImpl implements OrderService {
     private final MenuItemRepository menuItemRepository;
     private final UserRepository userRepository;
     private final CartService cartService;
+    private final SimpMessagingTemplate messagingTemplate;
 
     public OrderServiceImpl(OrderRepository orderRepository, MenuItemRepository menuItemRepository,
-                            UserRepository userRepository, CartService cartService) {
+                            UserRepository userRepository, CartService cartService,
+                            SimpMessagingTemplate messagingTemplate) {
         this.orderRepository = orderRepository;
         this.menuItemRepository = menuItemRepository;
         this.userRepository = userRepository;
         this.cartService = cartService;
+        this.messagingTemplate = messagingTemplate;
     }
 
     @Override
@@ -106,7 +111,16 @@ public class OrderServiceImpl implements OrderService {
             throw new RuntimeException("Cannot change status from " + order.getStatus() + " to " + newStatus);
         }
 
+        OrderStatus oldStatus = order.getStatus();
         order.setStatus(newStatus);
-        return OrderDto.fromEntity(orderRepository.save(order));
+        Order saved = orderRepository.save(order);
+
+        // push status update to the user who placed the order
+        messagingTemplate.convertAndSend(
+                "/topic/orders/" + order.getUser().getId(),
+                new OrderStatusUpdate(orderId, oldStatus, newStatus)
+        );
+
+        return OrderDto.fromEntity(saved);
     }
 }
