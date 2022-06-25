@@ -35,6 +35,7 @@ public class SecurityConfig extends WebSecurityConfigurerAdapter {
                 .antMatchers("/ws/**").permitAll()
                 .antMatchers(HttpMethod.GET, "/api/restaurants/**").permitAll()
                 .antMatchers(HttpMethod.GET, "/api/menu/**").permitAll()
+                .antMatchers(HttpMethod.GET, "/api/reviews/**").permitAll()
                 .antMatchers(HttpMethod.POST, "/api/restaurants/**").hasRole("OWNER")
                 .antMatchers(HttpMethod.PUT, "/api/restaurants/**").hasRole("OWNER")
                 .antMatchers(HttpMethod.DELETE, "/api/restaurants/**").hasRole("OWNER")
