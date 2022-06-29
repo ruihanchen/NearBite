@@ -1,0 +1,35 @@
+import { Link, useNavigate } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
+import styles from './Navbar.module.css';
+ 
+function Navbar() {
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
+ 
+  const handleLogout = () => {
+    logout();
+    navigate('/');
+  };
+ 
+  return (
+    <nav className={styles.navbar}>
+      <Link to="/" className={styles.brand}>NearBite</Link>
+      <div className={styles.links}>
+        {user ? (
+          <>
+            {user.role === 'OWNER' && (
+              <Link to="/dashboard" className={styles.link}>Dashboard</Link>
+            )}
+            <Link to="/orders" className={styles.link}>My Orders</Link>
+            <span className={styles.greeting}>Hi, {user.email.split('@')[0]}</span>
+            <button onClick={handleLogout} className={styles.logoutBtn}>Logout</button>
+          </>
+        ) : (
+          <Link to="/login" className={styles.link}>Login</Link>
+        )}
+      </div>
+    </nav>
+  );
+}
+ 
+export default Navbar;

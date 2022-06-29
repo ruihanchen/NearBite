@@ -4,6 +4,7 @@ import com.chendev.nearbite.dto.LoginRequest;
 import com.chendev.nearbite.dto.SignupRequest;
 import com.chendev.nearbite.model.User;
 import com.chendev.nearbite.security.JwtTokenProvider;
+import com.chendev.nearbite.security.UserPrincipal;
 import com.chendev.nearbite.service.UserService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -49,10 +50,15 @@ public class AuthController {
         );
 
         String token = tokenProvider.generateToken(authentication);
+        UserPrincipal userPrincipal = (UserPrincipal) authentication.getPrincipal();
 
         Map<String, Object> response = new HashMap<>();
         response.put("token", token);
         response.put("tokenType", "Bearer");
+        response.put("userId", userPrincipal.getId());
+        response.put("email", userPrincipal.getUsername());
+        response.put("role", userPrincipal.getAuthorities().iterator().next()
+                .getAuthority().replace("ROLE_", ""));
         return ResponseEntity.ok(response);
     }
 }
