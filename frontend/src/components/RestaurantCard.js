@@ -1,0 +1,23 @@
+import { Link } from 'react-router-dom';
+import styles from './RestaurantCard.module.css';
+ 
+function RestaurantCard({ restaurant }) {
+  return (
+    <Link to={`/restaurant/${restaurant.id}`} className={styles.card}>
+      <div className={styles.info}>
+        <h3>{restaurant.name}</h3>
+        {restaurant.cuisineType && (
+          <span className={styles.cuisine}>{restaurant.cuisineType}</span>
+        )}
+        {restaurant.description && (
+          <p className={styles.description}>{restaurant.description}</p>
+        )}
+        <p className={styles.distance}>
+          {restaurant.distance.toFixed(1)} miles away
+        </p>
+      </div>
+    </Link>
+  );
+}
+ 
+export default RestaurantCard;
