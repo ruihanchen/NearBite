@@ -5,7 +5,14 @@ function RestaurantCard({ restaurant }) {
   return (
     <Link to={`/restaurant/${restaurant.id}`} className={styles.card}>
       <div className={styles.info}>
-        <h3>{restaurant.name}</h3>
+        <div className={styles.header}>
+          <h3>{restaurant.name}</h3>
+          {restaurant.averageRating && (
+            <span className={styles.rating}>
+              ⭐ {restaurant.averageRating.toFixed(1)}
+            </span>
+          )}
+        </div>
         {restaurant.cuisineType && (
           <span className={styles.cuisine}>{restaurant.cuisineType}</span>
         )}

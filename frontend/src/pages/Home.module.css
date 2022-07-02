@@ -17,9 +17,23 @@
   padding: 1.5rem 2rem;
 }
  
-.listSection h2 {
+.listHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
   margin-bottom: 1rem;
+}
+ 
+.listHeader h2 {
   color: #333;
+}
+ 
+.filterSelect {
+  padding: 0.5rem 0.8rem;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+  font-size: 0.9rem;
+  cursor: pointer;
 }
  
 .cardGrid {

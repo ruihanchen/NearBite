@@ -2,6 +2,7 @@ package com.chendev.nearbite.controller;
 
 import com.chendev.nearbite.dto.NearbyRestaurantDto;
 import com.chendev.nearbite.dto.RestaurantDto;
+import com.chendev.nearbite.model.enums.CuisineType;
 import com.chendev.nearbite.security.UserPrincipal;
 import com.chendev.nearbite.service.RestaurantService;
 import org.springframework.http.HttpStatus;
@@ -22,7 +23,11 @@ public class RestaurantController {
     }
 
     @GetMapping
-    public ResponseEntity<List<RestaurantDto>> getAllRestaurants() {
+    public ResponseEntity<List<RestaurantDto>> getAllRestaurants(
+            @RequestParam(required = false) CuisineType cuisine) {
+        if (cuisine != null) {
+            return ResponseEntity.ok(restaurantService.getRestaurantsByCuisine(cuisine));
+        }
         return ResponseEntity.ok(restaurantService.getAllRestaurants());
     }
 
@@ -32,6 +37,11 @@ public class RestaurantController {
             @RequestParam double lng,
             @RequestParam(defaultValue = "5") double radius) {
         return ResponseEntity.ok(restaurantService.findNearby(lat, lng, radius));
+    }
+
+    @GetMapping("/mine")
+    public ResponseEntity<RestaurantDto> getMyRestaurant(@AuthenticationPrincipal UserPrincipal currentUser) {
+        return ResponseEntity.ok(restaurantService.getMyRestaurant(currentUser.getId()));
     }
 
     @GetMapping("/{id}")

@@ -15,4 +15,5 @@ public class NearbyRestaurantDto {
     private double longitude;
     private CuisineType cuisineType;
     private double distance;
+    private Double averageRating;
 }

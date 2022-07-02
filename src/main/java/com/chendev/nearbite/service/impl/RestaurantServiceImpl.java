@@ -34,9 +34,24 @@ public class RestaurantServiceImpl implements RestaurantService {
     }
 
     @Override
+    public List<RestaurantDto> getRestaurantsByCuisine(CuisineType cuisineType) {
+        return restaurantRepository.findByCuisineType(cuisineType)
+                .stream()
+                .map(RestaurantDto::fromEntity)
+                .collect(Collectors.toList());
+    }
+
+    @Override
     public RestaurantDto getRestaurantById(Long id) {
         Restaurant restaurant = restaurantRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Restaurant not found with id: " + id));
+        return RestaurantDto.fromEntity(restaurant);
+    }
+
+    @Override
+    public RestaurantDto getMyRestaurant(Long ownerId) {
+        Restaurant restaurant = restaurantRepository.findByOwnerId(ownerId)
+                .orElseThrow(() -> new ResourceNotFoundException("You don't have a restaurant yet"));
         return RestaurantDto.fromEntity(restaurant);
     }
 
@@ -104,6 +119,9 @@ public class RestaurantServiceImpl implements RestaurantService {
                 dto.setCuisineType(CuisineType.valueOf((String) row[7]));
             }
             dto.setDistance((Double) row[8]);
+            if (row[9] != null) {
+                dto.setAverageRating(((Number) row[9]).doubleValue());
+            }
             nearby.add(dto);
         }
 

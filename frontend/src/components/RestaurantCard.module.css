@@ -13,8 +13,20 @@
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
 }
  
-.info h3 {
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
   margin-bottom: 0.3rem;
+}
+ 
+.header h3 {
+  color: #333;
+}
+ 
+.rating {
+  font-size: 0.9rem;
+  font-weight: 600;
   color: #333;
 }
  

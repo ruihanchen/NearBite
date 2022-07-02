@@ -17,13 +17,18 @@ L.Icon.Default.mergeOptions({
   shadowUrl: markerShadow,
 });
  
-// default center: near Soda Hall, Berkeley
 const DEFAULT_CENTER = [37.8755, -122.2588];
 const DEFAULT_RADIUS = 5;
+ 
+const CUISINE_OPTIONS = [
+  'ALL', 'AMERICAN', 'CHINESE', 'MEXICAN', 'ITALIAN',
+  'JAPANESE', 'INDIAN', 'THAI', 'KOREAN', 'MEDITERRANEAN'
+];
  
 function Home() {
   const [restaurants, setRestaurants] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [cuisineFilter, setCuisineFilter] = useState('ALL');
  
   useEffect(() => {
     fetchNearby();
@@ -46,6 +51,10 @@ function Home() {
     }
   };
  
+  const filtered = cuisineFilter === 'ALL'
+    ? restaurants
+    : restaurants.filter(r => r.cuisineType === cuisineFilter);
+ 
   return (
     <div className={styles.home}>
       <div className={styles.mapWrapper}>
@@ -58,12 +67,13 @@ function Home() {
             attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
             url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
           />
-          {restaurants.map((r) => (
+          {filtered.map((r) => (
             <Marker key={r.id} position={[r.latitude, r.longitude]}>
               <Popup>
                 <strong>{r.name}</strong>
                 <br />
-                {r.distance.toFixed(1)} miles away
+                {r.averageRating && <>⭐ {r.averageRating.toFixed(1)} · </>}
+                {r.distance.toFixed(1)} mi
                 <br />
                 <Link to={`/restaurant/${r.id}`}>View Menu</Link>
               </Popup>
@@ -73,14 +83,28 @@ function Home() {
       </div>
  
       <div className={styles.listSection}>
-        <h2>Restaurants Near You</h2>
+        <div className={styles.listHeader}>
+          <h2>Restaurants Near You</h2>
+          <select
+            value={cuisineFilter}
+            onChange={(e) => setCuisineFilter(e.target.value)}
+            className={styles.filterSelect}
+          >
+            {CUISINE_OPTIONS.map(c => (
+              <option key={c} value={c}>
+                {c === 'ALL' ? 'All Cuisines' : c.charAt(0) + c.slice(1).toLowerCase()}
+              </option>
+            ))}
+          </select>
+        </div>
+ 
         {loading ? (
           <p>Loading...</p>
-        ) : restaurants.length === 0 ? (
-          <p>No restaurants found nearby</p>
+        ) : filtered.length === 0 ? (
+          <p>No restaurants found</p>
         ) : (
           <div className={styles.cardGrid}>
-            {restaurants.map((r) => (
+            {filtered.map((r) => (
               <RestaurantCard key={r.id} restaurant={r} />
             ))}
           </div>
