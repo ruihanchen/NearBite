@@ -1,9 +1,11 @@
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { useCart } from '../context/CartContext';
 import styles from './Navbar.module.css';
  
 function Navbar() {
   const { user, logout } = useAuth();
+  const { cartCount } = useCart();
   const navigate = useNavigate();
  
   const handleLogout = () => {
@@ -21,6 +23,9 @@ function Navbar() {
               <Link to="/dashboard" className={styles.link}>Dashboard</Link>
             )}
             <Link to="/orders" className={styles.link}>My Orders</Link>
+            <Link to="/cart" className={styles.link}>
+              Cart{cartCount > 0 && <span className={styles.badge}>{cartCount}</span>}
+            </Link>
             <span className={styles.greeting}>Hi, {user.email.split('@')[0]}</span>
             <button onClick={handleLogout} className={styles.logoutBtn}>Logout</button>
           </>

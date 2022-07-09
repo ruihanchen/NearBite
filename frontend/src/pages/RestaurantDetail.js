@@ -1,12 +1,14 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { useCart } from '../context/CartContext';
 import api from '../api/axios';
 import styles from './RestaurantDetail.module.css';
  
 function RestaurantDetail() {
   const { id } = useParams();
   const { user } = useAuth();
+  const { addToCart } = useCart();
   const navigate = useNavigate();
   const [restaurant, setRestaurant] = useState(null);
   const [menuItems, setMenuItems] = useState([]);
@@ -39,7 +41,7 @@ function RestaurantDetail() {
     }
  
     try {
-      await api.post('/cart/add', { menuItemId, quantity: 1 });
+      await addToCart(menuItemId, 1);
       setAddedItems(prev => ({ ...prev, [menuItemId]: true }));
       setTimeout(() => {
         setAddedItems(prev => ({ ...prev, [menuItemId]: false }));

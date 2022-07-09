@@ -1,0 +1,113 @@
+.container {
+  max-width: 600px;
+  margin: 0 auto;
+  padding: 2rem;
+}
+ 
+.container h2 {
+  color: #333;
+  margin-bottom: 1rem;
+}
+ 
+.empty {
+  text-align: center;
+  padding: 4rem 2rem;
+  color: #666;
+}
+ 
+.items {
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+  margin-bottom: 1.5rem;
+}
+ 
+.item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 1rem;
+  border: 1px solid #eee;
+  border-radius: 8px;
+}
+ 
+.itemInfo h3 {
+  color: #333;
+  margin-bottom: 0.2rem;
+}
+ 
+.itemInfo p {
+  color: #888;
+  font-size: 0.9rem;
+}
+ 
+.itemRight {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+ 
+.subtotal {
+  font-weight: 600;
+  color: #333;
+}
+ 
+.removeBtn {
+  background: none;
+  border: 1px solid #ddd;
+  padding: 0.3rem 0.6rem;
+  border-radius: 4px;
+  cursor: pointer;
+  color: #999;
+  font-size: 0.85rem;
+}
+ 
+.removeBtn:hover {
+  border-color: #e74c3c;
+  color: #e74c3c;
+}
+ 
+.footer {
+  border-top: 1px solid #eee;
+  padding-top: 1rem;
+}
+ 
+.total {
+  font-size: 1.2rem;
+  color: #333;
+  margin-bottom: 1rem;
+}
+ 
+.addressInput {
+  width: 100%;
+  padding: 0.7rem;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+  font-size: 0.95rem;
+  margin-bottom: 0.8rem;
+}
+ 
+.addressInput:focus {
+  outline: none;
+  border-color: #e74c3c;
+}
+ 
+.orderBtn {
+  width: 100%;
+  padding: 0.8rem;
+  background: #e74c3c;
+  color: #fff;
+  border: none;
+  border-radius: 4px;
+  font-size: 1rem;
+  cursor: pointer;
+}
+ 
+.orderBtn:hover {
+  background: #c0392b;
+}
+ 
+.orderBtn:disabled {
+  background: #ccc;
+  cursor: not-allowed;
+}

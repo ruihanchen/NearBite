@@ -29,6 +29,15 @@
   color: #e74c3c;
 }
  
+.badge {
+  background: #e74c3c;
+  color: #fff;
+  font-size: 0.7rem;
+  padding: 0.1rem 0.4rem;
+  border-radius: 10px;
+  margin-left: 0.3rem;
+}
+ 
 .greeting {
   color: #666;
   font-size: 0.9rem;
