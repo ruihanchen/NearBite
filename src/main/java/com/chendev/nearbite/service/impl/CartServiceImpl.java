@@ -30,16 +30,38 @@ public class CartServiceImpl implements CartService {
                 .orElseThrow(() -> new ResourceNotFoundException("Menu item not found"));
 
         String cartKey = "cart:" + userId;
+
+        // make sure all items in cart are from the same restaurant
+        Map<Object, Object> existing = redisTemplate.opsForHash().entries(cartKey);
+        if (!existing.isEmpty()) {
+            Long firstItemId = Long.parseLong(existing.keySet().iterator().next().toString());
+            menuItemRepository.findById(firstItemId).ifPresent(existingItem -> {
+                if (!existingItem.getRestaurant().getId().equals(item.getRestaurant().getId())) {
+                    throw new RuntimeException("Can only order from one restaurant at a time. Clear your cart first.");
+                }
+            });
+        }
+
         String itemIdStr = request.getMenuItemId().toString();
 
         // if item already in cart, add to existing quantity
-        String existing = (String) redisTemplate.opsForHash().get(cartKey, itemIdStr);
+        String existingQty = (String) redisTemplate.opsForHash().get(cartKey, itemIdStr);
         int newQuantity = request.getQuantity();
-        if (existing != null) {
-            newQuantity += Integer.parseInt(existing);
+        if (existingQty != null) {
+            newQuantity += Integer.parseInt(existingQty);
         }
 
         redisTemplate.opsForHash().put(cartKey, itemIdStr, String.valueOf(newQuantity));
+    }
+
+    @Override
+    public void updateQuantity(Long userId, Long menuItemId, int quantity) {
+        String cartKey = "cart:" + userId;
+        if (quantity <= 0) {
+            redisTemplate.opsForHash().delete(cartKey, menuItemId.toString());
+        } else {
+            redisTemplate.opsForHash().put(cartKey, menuItemId.toString(), String.valueOf(quantity));
+        }
     }
 
     @Override

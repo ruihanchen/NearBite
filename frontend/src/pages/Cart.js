@@ -5,7 +5,7 @@ import api from '../api/axios';
 import styles from './Cart.module.css';
  
 function Cart() {
-  const { cartItems, removeFromCart, clearCart } = useCart();
+  const { cartItems, updateQuantity, removeFromCart, clearCart } = useCart();
   const [deliveryAddress, setDeliveryAddress] = useState('');
   const [placing, setPlacing] = useState(false);
   const navigate = useNavigate();
@@ -51,18 +51,33 @@ function Cart() {
           <div key={item.menuItemId} className={styles.item}>
             <div className={styles.itemInfo}>
               <h3>{item.name}</h3>
-              <p>Qty: {item.quantity} × ${item.price.toFixed(2)}</p>
+              <span className={styles.unitPrice}>${item.price.toFixed(2)} each</span>
             </div>
             <div className={styles.itemRight}>
+              <div className={styles.qtyControls}>
+                <button
+                  className={styles.qtyBtn}
+                  onClick={() => {
+                    if (item.quantity <= 1) {
+                      removeFromCart(item.menuItemId);
+                    } else {
+                      updateQuantity(item.menuItemId, item.quantity - 1);
+                    }
+                  }}
+                >
+                  −
+                </button>
+                <span className={styles.qty}>{item.quantity}</span>
+                <button
+                  className={styles.qtyBtn}
+                  onClick={() => updateQuantity(item.menuItemId, item.quantity + 1)}
+                >
+                  +
+                </button>
+              </div>
               <span className={styles.subtotal}>
                 ${(item.price * item.quantity).toFixed(2)}
               </span>
-              <button
-                className={styles.removeBtn}
-                onClick={() => removeFromCart(item.menuItemId)}
-              >
-                Remove
-              </button>
             </div>
           </div>
         ))}

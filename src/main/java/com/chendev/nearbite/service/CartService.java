@@ -9,6 +9,8 @@ public interface CartService {
 
     void addToCart(Long userId, AddToCartRequest request);
 
+    void updateQuantity(Long userId, Long menuItemId, int quantity);
+
     void removeFromCart(Long userId, Long menuItemId);
 
     List<CartItemDto> getCart(Long userId);

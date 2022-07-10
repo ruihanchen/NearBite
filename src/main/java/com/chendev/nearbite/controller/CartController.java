@@ -33,6 +33,14 @@ public class CartController {
         return ResponseEntity.ok("Item added to cart");
     }
 
+    @PutMapping("/update/{menuItemId}")
+    public ResponseEntity<String> updateQuantity(@AuthenticationPrincipal UserPrincipal currentUser,
+                                                 @PathVariable Long menuItemId,
+                                                 @RequestParam int quantity) {
+        cartService.updateQuantity(currentUser.getId(), menuItemId, quantity);
+        return ResponseEntity.ok("Cart updated");
+    }
+
     @DeleteMapping("/remove/{menuItemId}")
     public ResponseEntity<String> removeFromCart(@AuthenticationPrincipal UserPrincipal currentUser,
                                                  @PathVariable Long menuItemId) {

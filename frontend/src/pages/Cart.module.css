@@ -36,9 +36,9 @@
   margin-bottom: 0.2rem;
 }
  
-.itemInfo p {
+.unitPrice {
   color: #888;
-  font-size: 0.9rem;
+  font-size: 0.85rem;
 }
  
 .itemRight {
@@ -47,24 +47,41 @@
   gap: 1rem;
 }
  
+.qtyControls {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+ 
+.qtyBtn {
+  width: 28px;
+  height: 28px;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+  background: #fff;
+  cursor: pointer;
+  font-size: 1rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+ 
+.qtyBtn:hover {
+  border-color: #e74c3c;
+  color: #e74c3c;
+}
+ 
+.qty {
+  min-width: 20px;
+  text-align: center;
+  font-weight: 600;
+}
+ 
 .subtotal {
   font-weight: 600;
   color: #333;
-}
- 
-.removeBtn {
-  background: none;
-  border: 1px solid #ddd;
-  padding: 0.3rem 0.6rem;
-  border-radius: 4px;
-  cursor: pointer;
-  color: #999;
-  font-size: 0.85rem;
-}
- 
-.removeBtn:hover {
-  border-color: #e74c3c;
-  color: #e74c3c;
+  min-width: 60px;
+  text-align: right;
 }
  
 .footer {

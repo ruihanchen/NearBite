@@ -47,7 +47,7 @@ function RestaurantDetail() {
         setAddedItems(prev => ({ ...prev, [menuItemId]: false }));
       }, 2000);
     } catch (err) {
-      alert(err.response?.data || 'Failed to add to cart');
+      alert(err.response?.data?.message || 'Failed to add to cart');
     }
   };
  

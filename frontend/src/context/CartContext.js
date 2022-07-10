@@ -30,6 +30,11 @@ export function CartProvider({ children }) {
     await fetchCart();
   };
  
+  const updateQuantity = async (menuItemId, quantity) => {
+    await api.put(`/cart/update/${menuItemId}?quantity=${quantity}`);
+    await fetchCart();
+  };
+ 
   const removeFromCart = async (menuItemId) => {
     await api.delete(`/cart/remove/${menuItemId}`);
     await fetchCart();
@@ -43,7 +48,7 @@ export function CartProvider({ children }) {
   const cartCount = cartItems.reduce((sum, item) => sum + item.quantity, 0);
  
   return (
-    <CartContext.Provider value={{ cartItems, cartCount, addToCart, removeFromCart, clearCart, fetchCart }}>
+    <CartContext.Provider value={{ cartItems, cartCount, addToCart, updateQuantity, removeFromCart, clearCart, fetchCart }}>
       {children}
     </CartContext.Provider>
   );
