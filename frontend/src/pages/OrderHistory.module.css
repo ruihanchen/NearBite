@@ -1,0 +1,83 @@
+.container {
+  max-width: 700px;
+  margin: 0 auto;
+  padding: 2rem;
+}
+ 
+.container h2 {
+  color: #333;
+  margin-bottom: 1.5rem;
+}
+ 
+.loading, .empty {
+  text-align: center;
+  padding: 3rem;
+  color: #666;
+}
+ 
+.orderList {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+ 
+.orderCard {
+  border: 1px solid #eee;
+  border-radius: 8px;
+  padding: 1.2rem;
+}
+ 
+.orderHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 0.8rem;
+}
+ 
+.orderHeader h3 {
+  color: #333;
+  margin-bottom: 0.2rem;
+}
+ 
+.orderTime {
+  color: #999;
+  font-size: 0.8rem;
+}
+ 
+.status {
+  color: #fff;
+  padding: 0.2rem 0.6rem;
+  border-radius: 4px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+ 
+.items {
+  border-top: 1px solid #f0f0f0;
+  border-bottom: 1px solid #f0f0f0;
+  padding: 0.6rem 0;
+  margin-bottom: 0.6rem;
+}
+ 
+.orderItem {
+  display: flex;
+  justify-content: space-between;
+  padding: 0.2rem 0;
+  color: #666;
+  font-size: 0.9rem;
+}
+ 
+.orderFooter {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.85rem;
+  color: #999;
+}
+ 
+.total {
+  font-weight: 600;
+  color: #333;
+  font-size: 0.95rem;
+}

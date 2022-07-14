@@ -24,10 +24,9 @@ function Cart() {
     try {
       await api.post('/orders', { deliveryAddress });
       await clearCart();
-      alert('Order placed!');
-      navigate('/');
+      navigate('/orders');
     } catch (err) {
-      alert(err.response?.data?.error || 'Failed to place order');
+      alert(err.response?.data?.message || 'Failed to place order');
     } finally {
       setPlacing(false);
     }
