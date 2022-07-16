@@ -35,13 +35,20 @@ public class OrderController {
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<OrderDto> getOrderById(@PathVariable Long id) {
-        return ResponseEntity.ok(orderService.getOrderById(id));
+    public ResponseEntity<OrderDto> getOrderById(@AuthenticationPrincipal UserPrincipal currentUser,
+                                                 @PathVariable Long id) {
+        return ResponseEntity.ok(orderService.getOrderById(id, currentUser.getId()));
     }
 
     @PutMapping("/{id}/status")
     public ResponseEntity<OrderDto> updateStatus(@PathVariable Long id,
                                                  @RequestParam OrderStatus status) {
         return ResponseEntity.ok(orderService.updateOrderStatus(id, status));
+    }
+
+    @PutMapping("/{id}/cancel")
+    public ResponseEntity<OrderDto> cancelOrder(@AuthenticationPrincipal UserPrincipal currentUser,
+                                                @PathVariable Long id) {
+        return ResponseEntity.ok(orderService.cancelOrder(id, currentUser.getId()));
     }
 }

@@ -10,9 +10,11 @@ public interface OrderService {
 
     OrderDto placeOrder(Long userId, PlaceOrderRequest request);
 
-    OrderDto getOrderById(Long orderId);
+    OrderDto getOrderById(Long orderId, Long userId);
 
     List<OrderDto> getUserOrders(Long userId);
 
     OrderDto updateOrderStatus(Long orderId, OrderStatus newStatus);
+
+    OrderDto cancelOrder(Long orderId, Long userId);
 }

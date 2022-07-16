@@ -88,9 +88,15 @@ public class OrderServiceImpl implements OrderService {
     }
 
     @Override
-    public OrderDto getOrderById(Long orderId) {
+    public OrderDto getOrderById(Long orderId, Long userId) {
         Order order = orderRepository.findById(orderId)
                 .orElseThrow(() -> new ResourceNotFoundException("Order not found with id: " + orderId));
+
+        // only let the customer who placed it see it
+        if (!order.getUser().getId().equals(userId)) {
+            throw new RuntimeException("Not your order");
+        }
+
         return OrderDto.fromEntity(order);
     }
 
@@ -119,6 +125,31 @@ public class OrderServiceImpl implements OrderService {
         messagingTemplate.convertAndSend(
                 "/topic/orders/" + order.getUser().getId(),
                 new OrderStatusUpdate(orderId, oldStatus, newStatus)
+        );
+
+        return OrderDto.fromEntity(saved);
+    }
+
+    @Override
+    public OrderDto cancelOrder(Long orderId, Long userId) {
+        Order order = orderRepository.findById(orderId)
+                .orElseThrow(() -> new ResourceNotFoundException("Order not found with id: " + orderId));
+
+        if (!order.getUser().getId().equals(userId)) {
+            throw new RuntimeException("Not your order");
+        }
+
+        if (!order.getStatus().canTransitionTo(OrderStatus.CANCELLED)) {
+            throw new RuntimeException("Cannot cancel order in " + order.getStatus() + " status");
+        }
+
+        OrderStatus oldStatus = order.getStatus();
+        order.setStatus(OrderStatus.CANCELLED);
+        Order saved = orderRepository.save(order);
+
+        messagingTemplate.convertAndSend(
+                "/topic/orders/" + userId,
+                new OrderStatusUpdate(orderId, oldStatus, OrderStatus.CANCELLED)
         );
 
         return OrderDto.fromEntity(saved);

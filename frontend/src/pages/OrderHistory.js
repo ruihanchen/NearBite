@@ -66,6 +66,19 @@ function OrderHistory() {
     }
   };
  
+  const handleCancel = async (orderId) => {
+    if (!window.confirm('Cancel this order?')) return;
+ 
+    try {
+      await api.put(`/orders/${orderId}/cancel`);
+      setOrders(prev => prev.map(order =>
+        order.id === orderId ? { ...order, status: 'CANCELLED' } : order
+      ));
+    } catch (err) {
+      alert(err.response?.data?.message || 'Cannot cancel this order');
+    }
+  };
+ 
   if (loading) return <div className={styles.loading}>Loading...</div>;
  
   return (
@@ -85,12 +98,22 @@ function OrderHistory() {
                     {new Date(order.orderTime).toLocaleString()}
                   </span>
                 </div>
-                <span
-                  className={styles.status}
-                  style={{ background: STATUS_COLORS[order.status] || '#95a5a6' }}
-                >
-                  {order.status.replace(/_/g, ' ')}
-                </span>
+                <div className={styles.headerRight}>
+                  <span
+                    className={styles.status}
+                    style={{ background: STATUS_COLORS[order.status] || '#95a5a6' }}
+                  >
+                    {order.status.replace(/_/g, ' ')}
+                  </span>
+                  {(order.status === 'PLACED' || order.status === 'CONFIRMED') && (
+                    <button
+                      className={styles.cancelBtn}
+                      onClick={() => handleCancel(order.id)}
+                    >
+                      Cancel
+                    </button>
+                  )}
+                </div>
               </div>
  
               <div className={styles.items}>

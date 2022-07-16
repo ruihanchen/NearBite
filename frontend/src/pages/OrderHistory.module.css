@@ -44,6 +44,12 @@
   font-size: 0.8rem;
 }
  
+.headerRight {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+ 
 .status {
   color: #fff;
   padding: 0.2rem 0.6rem;
@@ -51,6 +57,21 @@
   font-size: 0.8rem;
   font-weight: 600;
   white-space: nowrap;
+}
+ 
+.cancelBtn {
+  background: none;
+  border: 1px solid #e74c3c;
+  color: #e74c3c;
+  padding: 0.2rem 0.5rem;
+  border-radius: 4px;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+ 
+.cancelBtn:hover {
+  background: #e74c3c;
+  color: #fff;
 }
  
 .items {
