@@ -12,6 +12,7 @@ import com.chendev.nearbite.model.User;
 import com.chendev.nearbite.model.enums.OrderStatus;
 import com.chendev.nearbite.repository.MenuItemRepository;
 import com.chendev.nearbite.repository.OrderRepository;
+import com.chendev.nearbite.repository.RestaurantRepository;
 import com.chendev.nearbite.repository.UserRepository;
 import com.chendev.nearbite.service.CartService;
 import com.chendev.nearbite.service.OrderService;
@@ -29,15 +30,17 @@ public class OrderServiceImpl implements OrderService {
     private final OrderRepository orderRepository;
     private final MenuItemRepository menuItemRepository;
     private final UserRepository userRepository;
+    private final RestaurantRepository restaurantRepository;
     private final CartService cartService;
     private final SimpMessagingTemplate messagingTemplate;
 
     public OrderServiceImpl(OrderRepository orderRepository, MenuItemRepository menuItemRepository,
-                            UserRepository userRepository, CartService cartService,
-                            SimpMessagingTemplate messagingTemplate) {
+                            UserRepository userRepository, RestaurantRepository restaurantRepository,
+                            CartService cartService, SimpMessagingTemplate messagingTemplate) {
         this.orderRepository = orderRepository;
         this.menuItemRepository = menuItemRepository;
         this.userRepository = userRepository;
+        this.restaurantRepository = restaurantRepository;
         this.cartService = cartService;
         this.messagingTemplate = messagingTemplate;
     }
@@ -109,9 +112,29 @@ public class OrderServiceImpl implements OrderService {
     }
 
     @Override
-    public OrderDto updateOrderStatus(Long orderId, OrderStatus newStatus) {
+    public List<OrderDto> getRestaurantOrders(Long restaurantId, Long ownerId) {
+        // make sure this owner actually owns the restaurant
+        restaurantRepository.findById(restaurantId).ifPresent(r -> {
+            if (r.getOwner() == null || !r.getOwner().getId().equals(ownerId)) {
+                throw new RuntimeException("Not your restaurant");
+            }
+        });
+
+        return orderRepository.findByRestaurantId(restaurantId)
+                .stream()
+                .map(OrderDto::fromEntity)
+                .collect(java.util.stream.Collectors.toList());
+    }
+
+    @Override
+    public OrderDto updateOrderStatus(Long orderId, OrderStatus newStatus, Long ownerId) {
         Order order = orderRepository.findById(orderId)
                 .orElseThrow(() -> new ResourceNotFoundException("Order not found with id: " + orderId));
+
+        // only the restaurant owner can update status
+        if (!order.getRestaurant().getOwner().getId().equals(ownerId)) {
+            throw new RuntimeException("Not your restaurant's order");
+        }
 
         if (!order.getStatus().canTransitionTo(newStatus)) {
             throw new RuntimeException("Cannot change status from " + order.getStatus() + " to " + newStatus);
@@ -121,7 +144,7 @@ public class OrderServiceImpl implements OrderService {
         order.setStatus(newStatus);
         Order saved = orderRepository.save(order);
 
-        // push status update to the user who placed the order
+        // push status update to the customer
         messagingTemplate.convertAndSend(
                 "/topic/orders/" + order.getUser().getId(),
                 new OrderStatusUpdate(orderId, oldStatus, newStatus)

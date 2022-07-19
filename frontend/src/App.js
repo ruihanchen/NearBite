@@ -7,6 +7,7 @@ import Login from './pages/Login';
 import RestaurantDetail from './pages/RestaurantDetail';
 import Cart from './pages/Cart';
 import OrderHistory from './pages/OrderHistory';
+import OwnerDashboard from './pages/OwnerDashboard';
 import './App.css';
  
 function App() {
@@ -22,6 +23,7 @@ function App() {
               <Route path="/restaurant/:id" element={<RestaurantDetail />} />
               <Route path="/cart" element={<Cart />} />
               <Route path="/orders" element={<OrderHistory />} />
+              <Route path="/dashboard" element={<OwnerDashboard />} />
             </Routes>
           </div>
         </CartProvider>

@@ -14,7 +14,9 @@ public interface OrderService {
 
     List<OrderDto> getUserOrders(Long userId);
 
-    OrderDto updateOrderStatus(Long orderId, OrderStatus newStatus);
+    List<OrderDto> getRestaurantOrders(Long restaurantId, Long ownerId);
+
+    OrderDto updateOrderStatus(Long orderId, OrderStatus newStatus, Long ownerId);
 
     OrderDto cancelOrder(Long orderId, Long userId);
 }

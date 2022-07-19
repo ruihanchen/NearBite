@@ -40,10 +40,18 @@ public class OrderController {
         return ResponseEntity.ok(orderService.getOrderById(id, currentUser.getId()));
     }
 
+    @GetMapping("/restaurant/{restaurantId}")
+    public ResponseEntity<List<OrderDto>> getRestaurantOrders(
+            @AuthenticationPrincipal UserPrincipal currentUser,
+            @PathVariable Long restaurantId) {
+        return ResponseEntity.ok(orderService.getRestaurantOrders(restaurantId, currentUser.getId()));
+    }
+
     @PutMapping("/{id}/status")
-    public ResponseEntity<OrderDto> updateStatus(@PathVariable Long id,
+    public ResponseEntity<OrderDto> updateStatus(@AuthenticationPrincipal UserPrincipal currentUser,
+                                                 @PathVariable Long id,
                                                  @RequestParam OrderStatus status) {
-        return ResponseEntity.ok(orderService.updateOrderStatus(id, status));
+        return ResponseEntity.ok(orderService.updateOrderStatus(id, status, currentUser.getId()));
     }
 
     @PutMapping("/{id}/cancel")
