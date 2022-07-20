@@ -103,3 +103,114 @@
 .added:hover {
   background: #27ae60;
 }
+ 
+/* reviews */
+ 
+.reviewsTitle {
+  color: #333;
+  margin-top: 2.5rem;
+  margin-bottom: 1rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid #eee;
+}
+ 
+.reviewForm {
+  margin-bottom: 1.5rem;
+  padding: 1rem;
+  border: 1px solid #eee;
+  border-radius: 8px;
+}
+ 
+.ratingPicker {
+  display: flex;
+  gap: 0.3rem;
+  margin-bottom: 0.8rem;
+}
+ 
+.starBtn {
+  background: none;
+  border: none;
+  font-size: 1.3rem;
+  cursor: pointer;
+  opacity: 0.3;
+}
+ 
+.starActive {
+  opacity: 1;
+}
+ 
+.commentInput {
+  width: 100%;
+  padding: 0.6rem;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+  font-size: 0.9rem;
+  resize: vertical;
+  margin-bottom: 0.5rem;
+}
+ 
+.commentInput:focus {
+  outline: none;
+  border-color: #e74c3c;
+}
+ 
+.submitReview {
+  padding: 0.4rem 1rem;
+  background: #e74c3c;
+  color: #fff;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 0.9rem;
+}
+ 
+.submitReview:hover {
+  background: #c0392b;
+}
+ 
+.submitReview:disabled {
+  background: #ccc;
+}
+ 
+.noReviews {
+  color: #999;
+}
+ 
+.reviewList {
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+}
+ 
+.reviewCard {
+  padding: 0.8rem;
+  border: 1px solid #f0f0f0;
+  border-radius: 6px;
+}
+ 
+.reviewHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 0.3rem;
+}
+ 
+.reviewAuthor {
+  font-weight: 600;
+  color: #333;
+}
+ 
+.reviewRating {
+  font-size: 0.85rem;
+}
+ 
+.reviewComment {
+  color: #666;
+  font-size: 0.9rem;
+  margin-bottom: 0.3rem;
+}
+ 
+.reviewDate {
+  color: #bbb;
+  font-size: 0.8rem;
+}
