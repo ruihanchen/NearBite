@@ -28,6 +28,24 @@
   color: #333;
 }
  
+.filters {
+  display: flex;
+  gap: 0.5rem;
+}
+ 
+.searchInput {
+  padding: 0.5rem 0.8rem;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+  font-size: 0.9rem;
+  width: 200px;
+}
+ 
+.searchInput:focus {
+  outline: none;
+  border-color: #e74c3c;
+}
+ 
 .filterSelect {
   padding: 0.5rem 0.8rem;
   border: 1px solid #ddd;

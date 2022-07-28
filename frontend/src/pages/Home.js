@@ -28,6 +28,7 @@ const CUISINE_OPTIONS = [
 function Home() {
   const [restaurants, setRestaurants] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [searchQuery, setSearchQuery] = useState('');
   const [cuisineFilter, setCuisineFilter] = useState('ALL');
  
   useEffect(() => {
@@ -51,9 +52,11 @@ function Home() {
     }
   };
  
-  const filtered = cuisineFilter === 'ALL'
-    ? restaurants
-    : restaurants.filter(r => r.cuisineType === cuisineFilter);
+  const filtered = restaurants.filter(r => {
+    const matchesCuisine = cuisineFilter === 'ALL' || r.cuisineType === cuisineFilter;
+    const matchesSearch = !searchQuery || r.name.toLowerCase().includes(searchQuery.toLowerCase());
+    return matchesCuisine && matchesSearch;
+  });
  
   return (
     <div className={styles.home}>
@@ -85,17 +88,26 @@ function Home() {
       <div className={styles.listSection}>
         <div className={styles.listHeader}>
           <h2>Restaurants Near You</h2>
-          <select
-            value={cuisineFilter}
-            onChange={(e) => setCuisineFilter(e.target.value)}
-            className={styles.filterSelect}
-          >
-            {CUISINE_OPTIONS.map(c => (
-              <option key={c} value={c}>
-                {c === 'ALL' ? 'All Cuisines' : c.charAt(0) + c.slice(1).toLowerCase()}
-              </option>
-            ))}
-          </select>
+          <div className={styles.filters}>
+            <input
+              type="text"
+              placeholder="Search restaurants..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className={styles.searchInput}
+            />
+            <select
+              value={cuisineFilter}
+              onChange={(e) => setCuisineFilter(e.target.value)}
+              className={styles.filterSelect}
+            >
+              {CUISINE_OPTIONS.map(c => (
+                <option key={c} value={c}>
+                  {c === 'ALL' ? 'All Cuisines' : c.charAt(0) + c.slice(1).toLowerCase()}
+                </option>
+              ))}
+            </select>
+          </div>
         </div>
  
         {loading ? (
