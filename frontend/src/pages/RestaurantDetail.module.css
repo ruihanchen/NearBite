@@ -29,6 +29,13 @@
   margin-bottom: 0.5rem;
 }
  
+.eta {
+  color: #e74c3c;
+  font-weight: 600;
+  font-size: 0.9rem;
+  margin-top: 0.3rem;
+}
+ 
 .description {
   color: #888;
   margin-top: 0.5rem;

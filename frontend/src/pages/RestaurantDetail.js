@@ -5,6 +5,21 @@ import { useCart } from '../context/CartContext';
 import api from '../api/axios';
 import styles from './RestaurantDetail.module.css';
  
+// same center as Home.js
+const DEFAULT_CENTER = [37.8755, -122.2588];
+ 
+// ported from DistanceUtil.java(haversine in miles)
+function haversine(lat1, lng1, lat2, lng2) {
+  const R = 3959;
+  const dLat = (lat2 - lat1) * Math.PI / 180;
+  const dLng = (lng2 - lng1) * Math.PI / 180;
+  const a = Math.sin(dLat / 2) * Math.sin(dLat / 2)
+    + Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180)
+    * Math.sin(dLng / 2) * Math.sin(dLng / 2);
+  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  return R * c;
+}
+ 
 function RestaurantDetail() {
   const { id } = useParams();
   const { user } = useAuth();
@@ -86,6 +101,12 @@ function RestaurantDetail() {
   if (loading) return <div className={styles.loading}>Loading...</div>;
   if (!restaurant) return <div className={styles.loading}>Restaurant not found</div>;
  
+  const distance = haversine(
+    DEFAULT_CENTER[0], DEFAULT_CENTER[1],
+    restaurant.latitude, restaurant.longitude
+  );
+  const eta = Math.round(15 + distance * 5);
+ 
   return (
     <div className={styles.container}>
       <div className={styles.header}>
@@ -93,6 +114,9 @@ function RestaurantDetail() {
         {restaurant.cuisineType && (
           <span className={styles.cuisine}>{restaurant.cuisineType}</span>
         )}
+        <p className={styles.eta}>
+          {distance.toFixed(1)} mi · {eta}-{eta + 10} min delivery
+        </p>
         {restaurant.description && (
           <p className={styles.description}>{restaurant.description}</p>
         )}
