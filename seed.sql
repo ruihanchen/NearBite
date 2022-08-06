@@ -6,27 +6,28 @@ TRUNCATE users, restaurants, menu_items, orders, order_items, reviews RESTART ID
 -- ========== USERS ==========
 
 -- customers
-INSERT INTO users (email, password, first_name, last_name, role) VALUES
-                                                                     ('ruihan@berkeley.edu', '$2a$10$fBxx5ZjenYa3xdl0UopEveJZQ9DqVOfHM9EjTOy235D72C527Ylh6', 'ruihan', 'chen', 'CUSTOMER'),
-                                                                     ('matt@berkeley.edu', '$2a$10$fBxx5ZjenYa3xdl0UopEveJZQ9DqVOfHM9EjTOy235D72C527Ylh6', 'matt', 'chen', 'CUSTOMER');
+INSERT INTO users (email, password, first_name, last_name, role, balance) VALUES
+                                                                              ('ruihan@berkeley.edu', '$2a$10$fBxx5ZjenYa3xdl0UopEveJZQ9DqVOfHM9EjTOy235D72C527Ylh6', 'ruihan', 'chen', 'CUSTOMER', 100.00),
+                                                                              ('matt@berkeley.edu', '$2a$10$fBxx5ZjenYa3xdl0UopEveJZQ9DqVOfHM9EjTOy235D72C527Ylh6', 'matt', 'chen', 'CUSTOMER', 100.00);
 
 -- owners (one per restaurant)
-INSERT INTO users (email, password, first_name, last_name, role) VALUES
-                                                                     ('carlos@gordo.com', '$2a$10$fBxx5ZjenYa3xdl0UopEveJZQ9DqVOfHM9EjTOy235D72C527Ylh6', 'Carlos', 'Reyes', 'OWNER'),
-                                                                     ('annie@sliver.com', '$2a$10$fBxx5ZjenYa3xdl0UopEveJZQ9DqVOfHM9EjTOy235D72C527Ylh6', 'Annie', 'Park', 'OWNER'),
-                                                                     ('kai@immthai.com', '$2a$10$fBxx5ZjenYa3xdl0UopEveJZQ9DqVOfHM9EjTOy235D72C527Ylh6', 'Kai', 'Suthep', 'OWNER'),
-                                                                     ('yuki@sushisho.com', '$2a$10$fBxx5ZjenYa3xdl0UopEveJZQ9DqVOfHM9EjTOy235D72C527Ylh6', 'Yuki', 'Tanaka', 'OWNER'),
-                                                                     ('jenny@bobabliss.com', '$2a$10$fBxx5ZjenYa3xdl0UopEveJZQ9DqVOfHM9EjTOy235D72C527Ylh6', 'Jenny', 'Liu', 'OWNER'),
-                                                                     ('david@seoul.com', '$2a$10$fBxx5ZjenYa3xdl0UopEveJZQ9DqVOfHM9EjTOy235D72C527Ylh6', 'David', 'Park', 'OWNER'),
-                                                                     ('wei@greatwall.com', '$2a$10$fBxx5ZjenYa3xdl0UopEveJZQ9DqVOfHM9EjTOy235D72C527Ylh6', 'Wei', 'Zhang', 'OWNER'),
-                                                                     ('marco@milano.com', '$2a$10$fBxx5ZjenYa3xdl0UopEveJZQ9DqVOfHM9EjTOy235D72C527Ylh6', 'Marco', 'Rossi', 'OWNER'),
-                                                                     ('kenji@masa.com', '$2a$10$fBxx5ZjenYa3xdl0UopEveJZQ9DqVOfHM9EjTOy235D72C527Ylh6', 'Kenji', 'Ito', 'OWNER'),
-                                                                     ('miguel@losamigos.com', '$2a$10$fBxx5ZjenYa3xdl0UopEveJZQ9DqVOfHM9EjTOy235D72C527Ylh6', 'Miguel', 'Hernandez', 'OWNER'),
-                                                                     ('linda@ashatea.com', '$2a$10$fBxx5ZjenYa3xdl0UopEveJZQ9DqVOfHM9EjTOy235D72C527Ylh6', 'Linda', 'Wang', 'OWNER'),
-                                                                     ('tony@beijing.com', '$2a$10$fBxx5ZjenYa3xdl0UopEveJZQ9DqVOfHM9EjTOy235D72C527Ylh6', 'Tony', 'Li', 'OWNER'),
-                                                                     ('priya@curryhouse.com', '$2a$10$fBxx5ZjenYa3xdl0UopEveJZQ9DqVOfHM9EjTOy235D72C527Ylh6', 'Priya', 'Sharma', 'OWNER'),
-                                                                     ('nina@thaitwo.com', '$2a$10$fBxx5ZjenYa3xdl0UopEveJZQ9DqVOfHM9EjTOy235D72C527Ylh6', 'Nina', 'Phan', 'OWNER'),
-                                                                     ('omar@medgrill.com', '$2a$10$fBxx5ZjenYa3xdl0UopEveJZQ9DqVOfHM9EjTOy235D72C527Ylh6', 'Omar', 'Hassan', 'OWNER');
+INSERT INTO users (email, password, first_name, last_name, role, balance) VALUES
+                                                                     ('carlos@gordo.com', '$2a$10$fBxx5ZjenYa3xdl0UopEveJZQ9DqVOfHM9EjTOy235D72C527Ylh6', 'Carlos', 'Reyes', 'OWNER', 0.00),
+                                                                     ('annie@sliver.com', '$2a$10$fBxx5ZjenYa3xdl0UopEveJZQ9DqVOfHM9EjTOy235D72C527Ylh6', 'Annie', 'Park', 'OWNER', 0.00),
+                                                                     ('kai@immthai.com', '$2a$10$fBxx5ZjenYa3xdl0UopEveJZQ9DqVOfHM9EjTOy235D72C527Ylh6', 'Kai', 'Suthep', 'OWNER', 0.00),
+                                                                     ('yuki@sushisho.com', '$2a$10$fBxx5ZjenYa3xdl0UopEveJZQ9DqVOfHM9EjTOy235D72C527Ylh6', 'Yuki', 'Tanaka', 'OWNER', 0.00),
+                                                                     ('jenny@bobabliss.com', '$2a$10$fBxx5ZjenYa3xdl0UopEveJZQ9DqVOfHM9EjTOy235D72C527Ylh6', 'Jenny', 'Liu', 'OWNER', 0.00),
+                                                                     ('david@seoul.com', '$2a$10$fBxx5ZjenYa3xdl0UopEveJZQ9DqVOfHM9EjTOy235D72C527Ylh6', 'David', 'Park', 'OWNER', 0.00),
+                                                                     ('wei@greatwall.com', '$2a$10$fBxx5ZjenYa3xdl0UopEveJZQ9DqVOfHM9EjTOy235D72C527Ylh6', 'Wei', 'Zhang', 'OWNER', 0.00),
+                                                                     ('marco@milano.com', '$2a$10$fBxx5ZjenYa3xdl0UopEveJZQ9DqVOfHM9EjTOy235D72C527Ylh6', 'Marco', 'Rossi', 'OWNER', 0.00),
+                                                                     ('kenji@masa.com', '$2a$10$fBxx5ZjenYa3xdl0UopEveJZQ9DqVOfHM9EjTOy235D72C527Ylh6', 'Kenji', 'Ito', 'OWNER', 0.00),
+                                                                     ('miguel@losamigos.com', '$2a$10$fBxx5ZjenYa3xdl0UopEveJZQ9DqVOfHM9EjTOy235D72C527Ylh6', 'Miguel', 'Hernandez', 'OWNER', 0.00),
+                                                                     ('linda@ashatea.com', '$2a$10$fBxx5ZjenYa3xdl0UopEveJZQ9DqVOfHM9EjTOy235D72C527Ylh6', 'Linda', 'Wang', 'OWNER', 0.00),
+                                                                     ('tony@beijing.com', '$2a$10$fBxx5ZjenYa3xdl0UopEveJZQ9DqVOfHM9EjTOy235D72C527Ylh6', 'Tony', 'Li', 'OWNER', 0.00),
+                                                                     ('priya@curryhouse.com', '$2a$10$fBxx5ZjenYa3xdl0UopEveJZQ9DqVOfHM9EjTOy235D72C527Ylh6', 'Priya', 'Sharma', 'OWNER', 0.00),
+                                                                     ('nina@thaitwo.com', '$2a$10$fBxx5ZjenYa3xdl0UopEveJZQ9DqVOfHM9EjTOy235D72C527Ylh6', 'Nina', 'Phan', 'OWNER', 0.00),
+                                                                     ('omar@medgrill.com', '$2a$10$fBxx5ZjenYa3xdl0UopEveJZQ9DqVOfHM9EjTOy235D72C527Ylh6', 'Omar', 'Hassan', 'OWNER', 0.00),
+                                                                     ('mike@topdog.com', '$2a$10$fBxx5ZjenYa3xdl0UopEveJZQ9DqVOfHM9EjTOy235D72C527Ylh6', 'Mike', 'Johnson', 'OWNER', 0.00);
 
 -- ========== RESTAURANTS ==========
 

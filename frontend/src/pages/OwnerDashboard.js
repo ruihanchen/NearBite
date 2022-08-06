@@ -2,6 +2,8 @@ import { useState, useEffect } from 'react';
 import api from '../api/axios';
 import styles from './OwnerDashboard.module.css';
  
+const PLATFORM_FEE_RATE = 0.15;
+ 
 const TRANSITIONS = {
   PLACED: ['CONFIRMED', 'CANCELLED'],
   CONFIRMED: ['PREPARING', 'CANCELLED'],
@@ -56,6 +58,12 @@ function OwnerDashboard() {
       setLoading(false);
     }
   };
+ 
+  // earnings computed from delivered orders
+  const deliveredOrders = orders.filter(o => o.status === 'DELIVERED');
+  const grossRevenue = deliveredOrders.reduce((sum, o) => sum + o.totalAmount, 0);
+  const platformFee = grossRevenue * PLATFORM_FEE_RATE;
+  const netEarnings = grossRevenue - platformFee;
  
   const handleUpdateStatus = async (orderId) => {
     const newStatus = selectedStatus[orderId];
@@ -163,6 +171,27 @@ function OwnerDashboard() {
         {restaurant.cuisineType && (
           <span className={styles.cuisine}>{restaurant.cuisineType}</span>
         )}
+      </div>
+ 
+      <div className={styles.earningsCard}>
+        <div className={styles.earningsRow}>
+          <div className={styles.earningStat}>
+            <span className={styles.earningLabel}>Completed Orders</span>
+            <span className={styles.earningValue}>{deliveredOrders.length}</span>
+          </div>
+          <div className={styles.earningStat}>
+            <span className={styles.earningLabel}>Gross Revenue</span>
+            <span className={styles.earningValue}>${grossRevenue.toFixed(2)}</span>
+          </div>
+          <div className={styles.earningStat}>
+            <span className={styles.earningLabel}>Platform Fee (15%)</span>
+            <span className={styles.earningValueFee}>-${platformFee.toFixed(2)}</span>
+          </div>
+          <div className={styles.earningStat}>
+            <span className={styles.earningLabel}>Net Earnings</span>
+            <span className={styles.earningValueNet}>${netEarnings.toFixed(2)}</span>
+          </div>
+        </div>
       </div>
  
       <div className={styles.tabs}>

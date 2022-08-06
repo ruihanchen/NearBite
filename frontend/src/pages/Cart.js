@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useCart } from '../context/CartContext';
 import api from '../api/axios';
@@ -8,11 +8,53 @@ function Cart() {
   const { cartItems, updateQuantity, removeFromCart, clearCart } = useCart();
   const [deliveryAddress, setDeliveryAddress] = useState('');
   const [placing, setPlacing] = useState(false);
+  const [balance, setBalance] = useState(null);
+  const [showTopUp, setShowTopUp] = useState(false);
+  const [customAmount, setCustomAmount] = useState('');
   const navigate = useNavigate();
+ 
+  useEffect(() => {
+    fetchBalance();
+  }, []);
+ 
+  const fetchBalance = async () => {
+    try {
+      const res = await api.get('/wallet/balance');
+      setBalance(res.data.balance);
+    } catch (err) {
+      console.error('Failed to fetch balance', err);
+    }
+  };
  
   const total = cartItems.reduce(
     (sum, item) => sum + item.price * item.quantity, 0
   );
+ 
+  const insufficientBalance = balance !== null && balance < total;
+ 
+  const handleTopUp = async (amount) => {
+    try {
+      const res = await api.post(`/wallet/topup?amount=${amount}`);
+      setBalance(res.data.balance);
+      setShowTopUp(false);
+      setCustomAmount('');
+    } catch (err) {
+      alert(err.response?.data?.message || 'Top-up failed');
+    }
+  };
+ 
+  const handleCustomTopUp = () => {
+    const amount = parseFloat(customAmount);
+    if (!amount || amount <= 0) {
+      alert('Please enter a valid amount');
+      return;
+    }
+    if (amount > 200) {
+      alert('Maximum top-up is $200');
+      return;
+    }
+    handleTopUp(amount);
+  };
  
   const handlePlaceOrder = async () => {
     if (!deliveryAddress.trim()) {
@@ -24,6 +66,7 @@ function Cart() {
     try {
       await api.post('/orders', { deliveryAddress });
       await clearCart();
+      await fetchBalance();
       navigate('/orders');
     } catch (err) {
       alert(err.response?.data?.message || 'Failed to place order');
@@ -83,9 +126,54 @@ function Cart() {
       </div>
  
       <div className={styles.footer}>
-        <div className={styles.total}>
-          Total: <strong>${total.toFixed(2)}</strong>
+        <div className={styles.totalRow}>
+          <span className={styles.total}>Total: <strong>${total.toFixed(2)}</strong></span>
+          <span className={styles.balance}>
+            Balance: ${balance !== null ? balance.toFixed(2) : '...'}
+            <button
+              className={styles.topUpToggle}
+              onClick={() => setShowTopUp(!showTopUp)}
+            >
+              Top Up
+            </button>
+          </span>
         </div>
+ 
+        {insufficientBalance && (
+          <div className={styles.warning}>
+            Insufficient balance. Please top up to place your order.
+          </div>
+        )}
+ 
+        {showTopUp && (
+          <div className={styles.topUpSection}>
+            <div className={styles.presetAmounts}>
+              {[20, 50, 100].map(amt => (
+                <button
+                  key={amt}
+                  className={styles.presetBtn}
+                  onClick={() => handleTopUp(amt)}
+                >
+                  +${amt}
+                </button>
+              ))}
+            </div>
+            <div className={styles.customTopUp}>
+              <input
+                type="number"
+                placeholder="Custom amount (max $200)"
+                value={customAmount}
+                onChange={(e) => setCustomAmount(e.target.value)}
+                className={styles.customInput}
+                min="1"
+                max="200"
+              />
+              <button className={styles.customBtn} onClick={handleCustomTopUp}>
+                Add
+              </button>
+            </div>
+          </div>
+        )}
  
         <input
           type="text"
@@ -98,9 +186,9 @@ function Cart() {
         <button
           className={styles.orderBtn}
           onClick={handlePlaceOrder}
-          disabled={placing}
+          disabled={placing || insufficientBalance}
         >
-          {placing ? 'Placing...' : 'Place Order'}
+          {placing ? 'Placing...' : insufficientBalance ? 'Insufficient Balance' : 'Place Order'}
         </button>
       </div>
     </div>

@@ -82,6 +82,14 @@ public class OrderServiceImpl implements OrderService {
             total = total.add(menuItem.getPrice().multiply(BigDecimal.valueOf(cartItem.getQuantity())));
         }
 
+        // check balance before placing - all in same transaction
+        if (user.getBalance().compareTo(total) < 0) {
+            throw new RuntimeException("Insufficient balance. Need $" + total + " but only have $" + user.getBalance());
+        }
+
+        user.setBalance(user.getBalance().subtract(total));
+        userRepository.save(user);
+
         order.setTotalAmount(total);
         Order saved = orderRepository.save(order);
 
@@ -95,7 +103,6 @@ public class OrderServiceImpl implements OrderService {
         Order order = orderRepository.findById(orderId)
                 .orElseThrow(() -> new ResourceNotFoundException("Order not found with id: " + orderId));
 
-        // only let the customer who placed it see it
         if (!order.getUser().getId().equals(userId)) {
             throw new RuntimeException("Not your order");
         }
@@ -113,7 +120,6 @@ public class OrderServiceImpl implements OrderService {
 
     @Override
     public List<OrderDto> getRestaurantOrders(Long restaurantId, Long ownerId) {
-        // make sure this owner actually owns the restaurant
         restaurantRepository.findById(restaurantId).ifPresent(r -> {
             if (r.getOwner() == null || !r.getOwner().getId().equals(ownerId)) {
                 throw new RuntimeException("Not your restaurant");
@@ -131,7 +137,6 @@ public class OrderServiceImpl implements OrderService {
         Order order = orderRepository.findById(orderId)
                 .orElseThrow(() -> new ResourceNotFoundException("Order not found with id: " + orderId));
 
-        // only the restaurant owner can update status
         if (!order.getRestaurant().getOwner().getId().equals(ownerId)) {
             throw new RuntimeException("Not your restaurant's order");
         }
@@ -140,11 +145,17 @@ public class OrderServiceImpl implements OrderService {
             throw new RuntimeException("Cannot change status from " + order.getStatus() + " to " + newStatus);
         }
 
+        // refund if owner cancels the order
+        if (newStatus == OrderStatus.CANCELLED) {
+            User customer = order.getUser();
+            customer.setBalance(customer.getBalance().add(order.getTotalAmount()));
+            userRepository.save(customer);
+        }
+
         OrderStatus oldStatus = order.getStatus();
         order.setStatus(newStatus);
         Order saved = orderRepository.save(order);
 
-        // push status update to the customer
         messagingTemplate.convertAndSend(
                 "/topic/orders/" + order.getUser().getId(),
                 new OrderStatusUpdate(orderId, oldStatus, newStatus)
@@ -154,6 +165,7 @@ public class OrderServiceImpl implements OrderService {
     }
 
     @Override
+    @Transactional
     public OrderDto cancelOrder(Long orderId, Long userId) {
         Order order = orderRepository.findById(orderId)
                 .orElseThrow(() -> new ResourceNotFoundException("Order not found with id: " + orderId));
@@ -165,6 +177,12 @@ public class OrderServiceImpl implements OrderService {
         if (!order.getStatus().canTransitionTo(OrderStatus.CANCELLED)) {
             throw new RuntimeException("Cannot cancel order in " + order.getStatus() + " status");
         }
+
+        // refund the balance
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+        user.setBalance(user.getBalance().add(order.getTotalAmount()));
+        userRepository.save(user);
 
         OrderStatus oldStatus = order.getStatus();
         order.setStatus(OrderStatus.CANCELLED);

@@ -28,6 +28,51 @@
   color: #666;
 }
  
+/* earnings */
+ 
+.earningsCard {
+  background: #f8f9fa;
+  border: 1px solid #e9ecef;
+  border-radius: 8px;
+  padding: 1rem 1.2rem;
+  margin-bottom: 1.5rem;
+}
+ 
+.earningsRow {
+  display: flex;
+  justify-content: space-between;
+}
+ 
+.earningStat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+ 
+.earningLabel {
+  font-size: 0.75rem;
+  color: #999;
+  margin-bottom: 0.3rem;
+}
+ 
+.earningValue {
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: #333;
+}
+ 
+.earningValueFee {
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: #e74c3c;
+}
+ 
+.earningValueNet {
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: #27ae60;
+}
+ 
 /* tabs */
  
 .tabs {

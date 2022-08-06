@@ -3,9 +3,15 @@ package com.chendev.nearbite.service;
 import com.chendev.nearbite.dto.SignupRequest;
 import com.chendev.nearbite.model.User;
 
+import java.math.BigDecimal;
+
 public interface UserService {
 
     User register(SignupRequest request);
 
     User login(String email, String password);
+
+    BigDecimal getBalance(Long userId);
+
+    BigDecimal topUp(Long userId, BigDecimal amount);
 }
