@@ -3,6 +3,7 @@ import { MapContainer, TileLayer, Marker, Popup } from 'react-leaflet';
 import { Link } from 'react-router-dom';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
+import { useAuth } from '../context/AuthContext';
 import api from '../api/axios';
 import RestaurantCard from '../components/RestaurantCard';
 import styles from './Home.module.css';
@@ -26,7 +27,9 @@ const CUISINE_OPTIONS = [
 ];
  
 function Home() {
+  const { user } = useAuth();
   const [restaurants, setRestaurants] = useState([]);
+  const [favoriteIds, setFavoriteIds] = useState(new Set());
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [cuisineFilter, setCuisineFilter] = useState('ALL');
@@ -34,6 +37,10 @@ function Home() {
   useEffect(() => {
     fetchNearby();
   }, []);
+ 
+  useEffect(() => {
+    if (user) fetchFavorites();
+  }, [user]);
  
   const fetchNearby = async () => {
     try {
@@ -49,6 +56,32 @@ function Home() {
       console.error('Failed to fetch restaurants', err);
     } finally {
       setLoading(false);
+    }
+  };
+ 
+  const fetchFavorites = async () => {
+    try {
+      const res = await api.get('/favorites');
+      setFavoriteIds(new Set(res.data));
+    } catch (err) {
+      console.error('Failed to fetch favorites', err);
+    }
+  };
+ 
+  const handleToggleFavorite = async (restaurantId) => {
+    try {
+      const res = await api.post(`/favorites/${restaurantId}`);
+      setFavoriteIds(prev => {
+        const next = new Set(prev);
+        if (res.data.favorited) {
+          next.add(restaurantId);
+        } else {
+          next.delete(restaurantId);
+        }
+        return next;
+      });
+    } catch (err) {
+      console.error('Failed to toggle favorite', err);
     }
   };
  
@@ -117,7 +150,12 @@ function Home() {
         ) : (
           <div className={styles.cardGrid}>
             {filtered.map((r) => (
-              <RestaurantCard key={r.id} restaurant={r} />
+              <RestaurantCard
+                key={r.id}
+                restaurant={r}
+                isFavorited={favoriteIds.has(r.id)}
+                onToggleFavorite={user ? handleToggleFavorite : null}
+              />
             ))}
           </div>
         )}

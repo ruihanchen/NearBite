@@ -4,6 +4,7 @@ import com.chendev.nearbite.dto.SignupRequest;
 import com.chendev.nearbite.model.User;
 
 import java.math.BigDecimal;
+import java.util.Set;
 
 public interface UserService {
 
@@ -14,4 +15,8 @@ public interface UserService {
     BigDecimal getBalance(Long userId);
 
     BigDecimal topUp(Long userId, BigDecimal amount);
+
+    Set<Long> getFavoriteIds(Long userId);
+
+    boolean toggleFavorite(Long userId, Long restaurantId);
 }

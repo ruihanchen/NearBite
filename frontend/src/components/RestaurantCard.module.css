@@ -24,10 +24,26 @@
   color: #333;
 }
  
+.headerRight {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+ 
 .rating {
   font-size: 0.9rem;
   font-weight: 600;
   color: #333;
+}
+ 
+.heartBtn {
+  background: none;
+  border: none;
+  font-size: 1.2rem;
+  cursor: pointer;
+  color: #e74c3c;
+  padding: 0;
+  line-height: 1;
 }
  
 .cuisine {

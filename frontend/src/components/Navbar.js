@@ -22,6 +22,7 @@ function Navbar() {
             {user.role === 'OWNER' && (
               <Link to="/dashboard" className={styles.link}>Dashboard</Link>
             )}
+            <Link to="/favorites" className={styles.link}>Favorites</Link>
             <Link to="/orders" className={styles.link}>My Orders</Link>
             <Link to="/cart" className={styles.link}>
               Cart{cartCount > 0 && <span className={styles.badge}>{cartCount}</span>}

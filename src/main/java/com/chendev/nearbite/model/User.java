@@ -2,9 +2,12 @@ package com.chendev.nearbite.model;
 
 import com.chendev.nearbite.model.enums.UserRole;
 import lombok.Data;
+import lombok.ToString;
 
 import javax.persistence.*;
 import java.math.BigDecimal;
+import java.util.HashSet;
+import java.util.Set;
 
 @Data
 @Entity
@@ -32,4 +35,13 @@ public class User {
 
     @Column(nullable = false, precision = 10, scale = 2)
     private BigDecimal balance = BigDecimal.ZERO;
+
+    @ManyToMany
+    @JoinTable(
+            name = "user_favorites",
+            joinColumns = @JoinColumn(name = "user_id"),
+            inverseJoinColumns = @JoinColumn(name = "restaurant_id")
+    )
+    @ToString.Exclude
+    private Set<Restaurant> favorites = new HashSet<>();
 }

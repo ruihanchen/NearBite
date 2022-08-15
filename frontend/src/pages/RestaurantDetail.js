@@ -5,10 +5,9 @@ import { useCart } from '../context/CartContext';
 import api from '../api/axios';
 import styles from './RestaurantDetail.module.css';
  
-// same center as Home.js
 const DEFAULT_CENTER = [37.8755, -122.2588];
  
-// ported from DistanceUtil.java(haversine in miles)
+// ported from DistanceUtil.java
 function haversine(lat1, lng1, lat2, lng2) {
   const R = 3959;
   const dLat = (lat2 - lat1) * Math.PI / 180;
@@ -30,8 +29,8 @@ function RestaurantDetail() {
   const [reviews, setReviews] = useState([]);
   const [loading, setLoading] = useState(true);
   const [addedItems, setAddedItems] = useState({});
+  const [isFavorited, setIsFavorited] = useState(false);
  
-  // review form
   const [rating, setRating] = useState(0);
   const [comment, setComment] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -39,6 +38,10 @@ function RestaurantDetail() {
   useEffect(() => {
     fetchData();
   }, [id]);
+ 
+  useEffect(() => {
+    if (user) checkFavorite();
+  }, [user, id]);
  
   const fetchData = async () => {
     try {
@@ -54,6 +57,24 @@ function RestaurantDetail() {
       console.error('Failed to load restaurant', err);
     } finally {
       setLoading(false);
+    }
+  };
+ 
+  const checkFavorite = async () => {
+    try {
+      const res = await api.get('/favorites');
+      setIsFavorited(res.data.includes(Number(id)));
+    } catch (err) {
+      // not logged in or error, ignore
+    }
+  };
+ 
+  const handleToggleFavorite = async () => {
+    try {
+      const res = await api.post(`/favorites/${id}`);
+      setIsFavorited(res.data.favorited);
+    } catch (err) {
+      console.error('Failed to toggle favorite', err);
     }
   };
  
@@ -110,7 +131,14 @@ function RestaurantDetail() {
   return (
     <div className={styles.container}>
       <div className={styles.header}>
-        <h1>{restaurant.name}</h1>
+        <div className={styles.titleRow}>
+          <h1>{restaurant.name}</h1>
+          {user && (
+            <button className={styles.heartBtn} onClick={handleToggleFavorite}>
+              {isFavorited ? '♥' : '♡'}
+            </button>
+          )}
+        </div>
         {restaurant.cuisineType && (
           <span className={styles.cuisine}>{restaurant.cuisineType}</span>
         )}
@@ -150,7 +178,6 @@ function RestaurantDetail() {
         </div>
       )}
  
-      {/* reviews section */}
       <h2 className={styles.reviewsTitle}>Reviews</h2>
  
       {user && (

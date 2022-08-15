@@ -14,9 +14,25 @@
   margin-bottom: 2rem;
 }
  
+.titleRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+ 
 .header h1 {
   color: #333;
   margin-bottom: 0.5rem;
+}
+ 
+.heartBtn {
+  background: none;
+  border: none;
+  font-size: 1.6rem;
+  cursor: pointer;
+  color: #e74c3c;
+  padding: 0;
+  line-height: 1;
 }
  
 .cuisine {

@@ -2,7 +2,9 @@ package com.chendev.nearbite.service.impl;
 
 import com.chendev.nearbite.dto.SignupRequest;
 import com.chendev.nearbite.exception.ResourceNotFoundException;
+import com.chendev.nearbite.model.Restaurant;
 import com.chendev.nearbite.model.User;
+import com.chendev.nearbite.repository.RestaurantRepository;
 import com.chendev.nearbite.repository.UserRepository;
 import com.chendev.nearbite.security.UserPrincipal;
 import com.chendev.nearbite.service.UserService;
@@ -14,6 +16,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 @Service
 public class UserServiceImpl implements UserService, UserDetailsService {
@@ -23,10 +27,13 @@ public class UserServiceImpl implements UserService, UserDetailsService {
     private static final BigDecimal MAX_BALANCE = new BigDecimal("1000.00");
 
     private final UserRepository userRepository;
+    private final RestaurantRepository restaurantRepository;
     private final PasswordEncoder passwordEncoder;
 
-    public UserServiceImpl(UserRepository userRepository, PasswordEncoder passwordEncoder) {
+    public UserServiceImpl(UserRepository userRepository, RestaurantRepository restaurantRepository,
+                           PasswordEncoder passwordEncoder) {
         this.userRepository = userRepository;
+        this.restaurantRepository = restaurantRepository;
         this.passwordEncoder = passwordEncoder;
     }
 
@@ -86,6 +93,34 @@ public class UserServiceImpl implements UserService, UserDetailsService {
         user.setBalance(newBalance);
         userRepository.save(user);
         return newBalance;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Set<Long> getFavoriteIds(Long userId) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+        return user.getFavorites().stream()
+                .map(Restaurant::getId)
+                .collect(Collectors.toSet());
+    }
+
+    @Override
+    @Transactional
+    public boolean toggleFavorite(Long userId, Long restaurantId) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+        Restaurant restaurant = restaurantRepository.findById(restaurantId)
+                .orElseThrow(() -> new ResourceNotFoundException("Restaurant not found"));
+
+        boolean alreadyFavorited = user.getFavorites().contains(restaurant);
+        if (alreadyFavorited) {
+            user.getFavorites().remove(restaurant);
+        } else {
+            user.getFavorites().add(restaurant);
+        }
+        userRepository.save(user);
+        return !alreadyFavorited;
     }
 
     @Override
