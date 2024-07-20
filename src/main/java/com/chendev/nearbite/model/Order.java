@@ -3,7 +3,7 @@ package com.chendev.nearbite.model;
 import com.chendev.nearbite.model.enums.OrderStatus;
 import lombok.Data;
 
-import javax.persistence.*;
+import jakarta.persistence.*;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;

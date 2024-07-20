@@ -3,7 +3,7 @@ package com.chendev.nearbite.model;
 import com.chendev.nearbite.model.enums.CuisineType;
 import lombok.Data;
 
-import javax.persistence.*;
+import jakarta.persistence.*;
 
 @Data
 @Entity

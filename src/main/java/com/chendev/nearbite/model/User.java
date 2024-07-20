@@ -4,7 +4,7 @@ import com.chendev.nearbite.model.enums.UserRole;
 import lombok.Data;
 import lombok.ToString;
 
-import javax.persistence.*;
+import jakarta.persistence.*;
 import java.math.BigDecimal;
 import java.util.HashSet;
 import java.util.Set;
