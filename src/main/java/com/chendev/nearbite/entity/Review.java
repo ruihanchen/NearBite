@@ -1,13 +1,16 @@
-package com.chendev.nearbite.model;
+package com.chendev.nearbite.entity;
 
-import lombok.Data;
+import lombok.Getter;
+import lombok.Setter;
+import lombok.ToString;
+
 import jakarta.persistence.*;
-import java.time.LocalDateTime;
 
-@Data
+@Getter
+@Setter
 @Entity
 @Table(name = "reviews")
-public class Review {
+public class Review extends BaseEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -15,10 +18,12 @@ public class Review {
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "user_id", nullable = false)
+    @ToString.Exclude
     private User user;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "restaurant_id", nullable = false)
+    @ToString.Exclude
     private Restaurant restaurant;
 
     @Column(nullable = false)
@@ -26,6 +31,4 @@ public class Review {
 
     @Column(columnDefinition = "TEXT")
     private String comment;
-
-    private LocalDateTime createdAt;
 }

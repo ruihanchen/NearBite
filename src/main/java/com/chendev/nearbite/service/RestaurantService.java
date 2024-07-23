@@ -2,7 +2,7 @@ package com.chendev.nearbite.service;
 
 import com.chendev.nearbite.dto.NearbyRestaurantDto;
 import com.chendev.nearbite.dto.RestaurantDto;
-import com.chendev.nearbite.model.enums.CuisineType;
+import com.chendev.nearbite.entity.enums.CuisineType;
 
 import java.util.List;
 

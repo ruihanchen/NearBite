@@ -1,4 +1,4 @@
-package com.chendev.nearbite.model.enums;
+package com.chendev.nearbite.entity.enums;
 
 import java.util.Map;
 import java.util.Set;

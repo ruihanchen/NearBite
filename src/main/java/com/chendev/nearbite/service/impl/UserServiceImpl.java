@@ -2,8 +2,8 @@ package com.chendev.nearbite.service.impl;
 
 import com.chendev.nearbite.dto.SignupRequest;
 import com.chendev.nearbite.exception.ResourceNotFoundException;
-import com.chendev.nearbite.model.Restaurant;
-import com.chendev.nearbite.model.User;
+import com.chendev.nearbite.entity.Restaurant;
+import com.chendev.nearbite.entity.User;
 import com.chendev.nearbite.repository.RestaurantRepository;
 import com.chendev.nearbite.repository.UserRepository;
 import com.chendev.nearbite.security.UserPrincipal;

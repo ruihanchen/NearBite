@@ -1,6 +1,6 @@
 package com.chendev.nearbite.security;
 
-import com.chendev.nearbite.model.User;
+import com.chendev.nearbite.entity.User;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;

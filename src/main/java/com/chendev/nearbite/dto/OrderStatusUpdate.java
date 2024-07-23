@@ -1,6 +1,6 @@
 package com.chendev.nearbite.dto;
 
-import com.chendev.nearbite.model.enums.OrderStatus;
+import com.chendev.nearbite.entity.enums.OrderStatus;
 import lombok.Data;
 
 @Data

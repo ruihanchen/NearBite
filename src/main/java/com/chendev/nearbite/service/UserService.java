@@ -1,7 +1,7 @@
 package com.chendev.nearbite.service;
 
 import com.chendev.nearbite.dto.SignupRequest;
-import com.chendev.nearbite.model.User;
+import com.chendev.nearbite.entity.User;
 
 import java.math.BigDecimal;
 import java.util.Set;

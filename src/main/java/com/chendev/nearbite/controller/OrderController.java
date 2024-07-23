@@ -2,7 +2,7 @@ package com.chendev.nearbite.controller;
 
 import com.chendev.nearbite.dto.OrderDto;
 import com.chendev.nearbite.dto.PlaceOrderRequest;
-import com.chendev.nearbite.model.enums.OrderStatus;
+import com.chendev.nearbite.entity.enums.OrderStatus;
 import com.chendev.nearbite.security.UserPrincipal;
 import com.chendev.nearbite.service.OrderService;
 import org.springframework.http.HttpStatus;

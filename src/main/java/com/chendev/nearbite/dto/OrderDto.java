@@ -1,7 +1,7 @@
 package com.chendev.nearbite.dto;
 
-import com.chendev.nearbite.model.Order;
-import com.chendev.nearbite.model.enums.OrderStatus;
+import com.chendev.nearbite.entity.Order;
+import com.chendev.nearbite.entity.enums.OrderStatus;
 import lombok.Data;
 
 import java.math.BigDecimal;

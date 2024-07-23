@@ -2,10 +2,10 @@ package com.chendev.nearbite.service.impl;
 
 import com.chendev.nearbite.dto.CartItemDto;
 import com.chendev.nearbite.dto.PlaceOrderRequest;
-import com.chendev.nearbite.model.MenuItem;
-import com.chendev.nearbite.model.Restaurant;
-import com.chendev.nearbite.model.User;
-import com.chendev.nearbite.model.enums.UserRole;
+import com.chendev.nearbite.entity.MenuItem;
+import com.chendev.nearbite.entity.Restaurant;
+import com.chendev.nearbite.entity.User;
+import com.chendev.nearbite.entity.enums.UserRole;
 import com.chendev.nearbite.repository.MenuItemRepository;
 import com.chendev.nearbite.repository.OrderRepository;
 import com.chendev.nearbite.repository.RestaurantRepository;
@@ -109,7 +109,7 @@ class OrderServiceImplTest {
         when(userRepository.findById(1L)).thenReturn(Optional.of(user));
         when(menuItemRepository.findById(10L)).thenReturn(Optional.of(menuItem));
         when(orderRepository.save(any())).thenAnswer(i -> {
-            var order = i.getArgument(0, com.chendev.nearbite.model.Order.class);
+            var order = i.getArgument(0, com.chendev.nearbite.entity.Order.class);
             order.setId(1L);
             return order;
         });

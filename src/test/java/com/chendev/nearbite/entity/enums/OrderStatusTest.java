@@ -1,4 +1,4 @@
-package com.chendev.nearbite.model.enums;
+package com.chendev.nearbite.entity.enums;
 
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;

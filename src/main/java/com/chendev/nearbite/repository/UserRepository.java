@@ -1,6 +1,6 @@
 package com.chendev.nearbite.repository;
 
-import com.chendev.nearbite.model.User;
+import com.chendev.nearbite.entity.User;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.Optional;

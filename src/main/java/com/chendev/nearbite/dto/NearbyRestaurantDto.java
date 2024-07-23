@@ -1,6 +1,6 @@
 package com.chendev.nearbite.dto;
 
-import com.chendev.nearbite.model.enums.CuisineType;
+import com.chendev.nearbite.entity.enums.CuisineType;
 import lombok.Data;
 
 @Data

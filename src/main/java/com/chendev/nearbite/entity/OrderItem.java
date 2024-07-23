@@ -1,11 +1,15 @@
-package com.chendev.nearbite.model;
+package com.chendev.nearbite.entity;
 
-import lombok.Data;
+import lombok.Getter;
+import lombok.Setter;
+import lombok.ToString;
 
 import jakarta.persistence.*;
 import java.math.BigDecimal;
 
-@Data
+// price and quantity are frozen at placement (updatedAt would never be written)
+@Getter
+@Setter
 @Entity
 @Table(name = "order_items")
 public class OrderItem {
@@ -16,10 +20,12 @@ public class OrderItem {
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "order_id", nullable = false)
+    @ToString.Exclude
     private Order order;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "menu_item_id", nullable = false)
+    @ToString.Exclude
     private MenuItem menuItem;
 
     @Column(nullable = false)

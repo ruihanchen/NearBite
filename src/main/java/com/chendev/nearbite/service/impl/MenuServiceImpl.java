@@ -2,8 +2,8 @@ package com.chendev.nearbite.service.impl;
 
 import com.chendev.nearbite.dto.MenuItemDto;
 import com.chendev.nearbite.exception.ResourceNotFoundException;
-import com.chendev.nearbite.model.MenuItem;
-import com.chendev.nearbite.model.Restaurant;
+import com.chendev.nearbite.entity.MenuItem;
+import com.chendev.nearbite.entity.Restaurant;
 import com.chendev.nearbite.repository.MenuItemRepository;
 import com.chendev.nearbite.repository.RestaurantRepository;
 import com.chendev.nearbite.service.MenuService;

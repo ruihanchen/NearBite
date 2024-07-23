@@ -1,6 +1,6 @@
 package com.chendev.nearbite.dto;
 
-import com.chendev.nearbite.model.MenuItem;
+import com.chendev.nearbite.entity.MenuItem;
 import lombok.Data;
 
 import jakarta.validation.constraints.NotBlank;

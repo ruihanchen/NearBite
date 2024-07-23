@@ -1,6 +1,6 @@
 package com.chendev.nearbite.repository;
 
-import com.chendev.nearbite.model.Order;
+import com.chendev.nearbite.entity.Order;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.List;

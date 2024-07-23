@@ -1,6 +1,6 @@
 package com.chendev.nearbite.repository;
 
-import com.chendev.nearbite.model.Review;
+import com.chendev.nearbite.entity.Review;
 import org.springframework.data.jpa.repository.JpaRepository;
 import java.util.List;
 

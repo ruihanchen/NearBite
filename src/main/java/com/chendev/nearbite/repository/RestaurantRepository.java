@@ -1,7 +1,7 @@
 package com.chendev.nearbite.repository;
 
-import com.chendev.nearbite.model.Restaurant;
-import com.chendev.nearbite.model.enums.CuisineType;
+import com.chendev.nearbite.entity.Restaurant;
+import com.chendev.nearbite.entity.enums.CuisineType;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;

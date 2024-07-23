@@ -2,7 +2,7 @@ package com.chendev.nearbite.controller;
 
 import com.chendev.nearbite.dto.NearbyRestaurantDto;
 import com.chendev.nearbite.dto.RestaurantDto;
-import com.chendev.nearbite.model.enums.CuisineType;
+import com.chendev.nearbite.entity.enums.CuisineType;
 import com.chendev.nearbite.security.UserPrincipal;
 import com.chendev.nearbite.service.RestaurantService;
 import org.springframework.http.HttpStatus;

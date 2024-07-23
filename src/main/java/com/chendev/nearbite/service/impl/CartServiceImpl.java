@@ -3,7 +3,7 @@ package com.chendev.nearbite.service.impl;
 import com.chendev.nearbite.dto.AddToCartRequest;
 import com.chendev.nearbite.dto.CartItemDto;
 import com.chendev.nearbite.exception.ResourceNotFoundException;
-import com.chendev.nearbite.model.MenuItem;
+import com.chendev.nearbite.entity.MenuItem;
 import com.chendev.nearbite.repository.MenuItemRepository;
 import com.chendev.nearbite.service.CartService;
 import org.springframework.data.redis.core.RedisTemplate;

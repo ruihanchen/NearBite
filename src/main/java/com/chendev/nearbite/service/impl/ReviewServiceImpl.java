@@ -2,9 +2,9 @@ package com.chendev.nearbite.service.impl;
 
 import com.chendev.nearbite.dto.ReviewDto;
 import com.chendev.nearbite.exception.ResourceNotFoundException;
-import com.chendev.nearbite.model.Restaurant;
-import com.chendev.nearbite.model.Review;
-import com.chendev.nearbite.model.User;
+import com.chendev.nearbite.entity.Restaurant;
+import com.chendev.nearbite.entity.Review;
+import com.chendev.nearbite.entity.User;
 import com.chendev.nearbite.repository.RestaurantRepository;
 import com.chendev.nearbite.repository.ReviewRepository;
 import com.chendev.nearbite.repository.UserRepository;

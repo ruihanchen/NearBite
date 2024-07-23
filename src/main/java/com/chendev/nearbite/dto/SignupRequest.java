@@ -1,6 +1,6 @@
 package com.chendev.nearbite.dto;
 
-import com.chendev.nearbite.model.enums.UserRole;
+import com.chendev.nearbite.entity.enums.UserRole;
 import lombok.Data;
 
 import jakarta.validation.constraints.Email;

@@ -2,7 +2,7 @@ package com.chendev.nearbite.controller;
 
 import com.chendev.nearbite.dto.LoginRequest;
 import com.chendev.nearbite.dto.SignupRequest;
-import com.chendev.nearbite.model.User;
+import com.chendev.nearbite.entity.User;
 import com.chendev.nearbite.security.JwtTokenProvider;
 import com.chendev.nearbite.security.UserPrincipal;
 import com.chendev.nearbite.service.UserService;
