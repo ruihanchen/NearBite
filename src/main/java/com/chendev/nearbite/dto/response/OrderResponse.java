@@ -1,4 +1,4 @@
-package com.chendev.nearbite.dto;
+package com.chendev.nearbite.dto.response;
 
 import com.chendev.nearbite.entity.Order;
 import com.chendev.nearbite.entity.enums.OrderStatus;
@@ -7,10 +7,9 @@ import lombok.Data;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.stream.Collectors;
 
 @Data
-public class OrderDto {
+public class OrderResponse {
 
     private Long id;
     private Long userId;
@@ -30,8 +29,8 @@ public class OrderDto {
         private BigDecimal price;
     }
 
-    public static OrderDto fromEntity(Order order) {
-        OrderDto dto = new OrderDto();
+    public static OrderResponse fromEntity(Order order) {
+        OrderResponse dto = new OrderResponse();
         dto.setId(order.getId());
         dto.setUserId(order.getUser().getId());
         dto.setRestaurantId(order.getRestaurant().getId());
@@ -48,7 +47,7 @@ public class OrderDto {
             info.setQuantity(item.getQuantity());
             info.setPrice(item.getPrice());
             return info;
-        }).collect(Collectors.toList()));
+        }).toList());
 
         return dto;
     }

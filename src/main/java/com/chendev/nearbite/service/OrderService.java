@@ -1,22 +1,227 @@
 package com.chendev.nearbite.service;
 
-import com.chendev.nearbite.dto.OrderDto;
-import com.chendev.nearbite.dto.PlaceOrderRequest;
+import com.chendev.nearbite.dto.CartItemDto;
+import com.chendev.nearbite.dto.event.OrderPlacedEvent;
+import com.chendev.nearbite.dto.event.OrderStatusEvent;
+import com.chendev.nearbite.dto.request.PlaceOrderRequest;
+import com.chendev.nearbite.dto.response.OrderResponse;
+import com.chendev.nearbite.exception.BadRequestException;
+import com.chendev.nearbite.exception.ConflictException;
+import com.chendev.nearbite.exception.ForbiddenException;
+import com.chendev.nearbite.exception.ResourceNotFoundException;
+import com.chendev.nearbite.entity.MenuItem;
+import com.chendev.nearbite.entity.Order;
+import com.chendev.nearbite.entity.OrderItem;
+import com.chendev.nearbite.entity.Restaurant;
+import com.chendev.nearbite.entity.User;
 import com.chendev.nearbite.entity.enums.OrderStatus;
+import com.chendev.nearbite.repository.MenuItemRepository;
+import com.chendev.nearbite.repository.OrderRepository;
+import com.chendev.nearbite.repository.RestaurantRepository;
+import com.chendev.nearbite.repository.UserRepository;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
-public interface OrderService {
+@Service
+public class OrderService {
 
-    OrderDto placeOrder(Long userId, PlaceOrderRequest request);
+    private final OrderRepository orderRepository;
+    private final MenuItemRepository menuItemRepository;
+    private final UserRepository userRepository;
+    private final RestaurantRepository restaurantRepository;
+    private final CartService cartService;
+    private final ApplicationEventPublisher eventPublisher;
+    private final TransactionTemplate transactionTemplate;
 
-    OrderDto getOrderById(Long orderId, Long userId);
+    public OrderService(OrderRepository orderRepository, MenuItemRepository menuItemRepository,
+                        UserRepository userRepository, RestaurantRepository restaurantRepository,
+                        CartService cartService, ApplicationEventPublisher eventPublisher,
+                        TransactionTemplate transactionTemplate) {
+        this.orderRepository = orderRepository;
+        this.menuItemRepository = menuItemRepository;
+        this.userRepository = userRepository;
+        this.restaurantRepository = restaurantRepository;
+        this.cartService = cartService;
+        this.eventPublisher = eventPublisher;
+        this.transactionTemplate = transactionTemplate;
+    }
 
-    List<OrderDto> getUserOrders(Long userId);
+    // no @Transactional: managed by TransactionTemplate to keep Redis I/O outside TX
+    public OrderResponse placeOrder(Long userId, PlaceOrderRequest request) {
+        List<CartItemDto> cartItems = cartService.getCart(userId);
+        if (cartItems.isEmpty()) {
+            throw new BadRequestException("Cart is empty");
+        }
 
-    List<OrderDto> getRestaurantOrders(Long restaurantId, Long ownerId);
+        return transactionTemplate.execute(status -> {
+            User user = userRepository.findById(userId)
+                    .orElseThrow(() -> new ResourceNotFoundException("User not found"));
 
-    OrderDto updateOrderStatus(Long orderId, OrderStatus newStatus, Long ownerId);
+            // batch load all menu items instead of one-by-one
+            List<Long> menuItemIds = cartItems.stream()
+                    .map(CartItemDto::getMenuItemId)
+                    .toList();
+            Map<Long, MenuItem> menuItemMap = menuItemRepository.findAllById(menuItemIds)
+                    .stream()
+                    .collect(Collectors.toMap(MenuItem::getId, item -> item));
 
-    OrderDto cancelOrder(Long orderId, Long userId);
+            if (menuItemMap.size() != menuItemIds.size()) {
+                throw new ResourceNotFoundException("One or more menu items not found");
+            }
+
+            // don't trust the cart layer, verify all items are from the same restaurant
+            long restaurantCount = menuItemMap.values().stream()
+                    .map(item -> item.getRestaurant().getId())
+                    .distinct()
+                    .count();
+            if (restaurantCount != 1) {
+                throw new BadRequestException("Can only order from one restaurant at a time");
+            }
+
+            Restaurant restaurant = menuItemMap.values().iterator().next().getRestaurant();
+
+            Order order = new Order();
+            order.setUser(user);
+            order.setRestaurant(restaurant);
+            order.setStatus(OrderStatus.PLACED);
+            order.setDeliveryAddress(request.getDeliveryAddress());
+            order.setOrderTime(LocalDateTime.now());
+
+            BigDecimal total = BigDecimal.ZERO;
+            for (CartItemDto cartItem : cartItems) {
+                MenuItem menuItem = menuItemMap.get(cartItem.getMenuItemId());
+
+                if (!menuItem.isAvailable()) {
+                    throw new BadRequestException(menuItem.getName() + " is no longer available");
+                }
+
+                OrderItem orderItem = new OrderItem();
+                orderItem.setOrder(order);
+                orderItem.setMenuItem(menuItem);
+                orderItem.setQuantity(cartItem.getQuantity());
+                // lock in current price, order total shouldn't change if menu updates later
+                orderItem.setPrice(menuItem.getPrice());
+
+                order.getItems().add(orderItem);
+                total = total.add(menuItem.getPrice().multiply(BigDecimal.valueOf(cartItem.getQuantity())));
+            }
+
+            if (user.getBalance().compareTo(total) < 0) {
+                throw new BadRequestException("Insufficient balance");
+            }
+
+            user.setBalance(user.getBalance().subtract(total));
+            userRepository.save(user);
+
+            order.setTotalAmount(total);
+            Order saved = orderRepository.save(order);
+
+            // fires after TX commit, if DB rolls back, cart stays intact
+            eventPublisher.publishEvent(new OrderPlacedEvent(userId));
+
+            return OrderResponse.fromEntity(saved);
+        });
+    }
+
+    @Transactional(readOnly = true)
+    public OrderResponse getOrderById(Long orderId, Long userId) {
+        Order order = orderRepository.findWithDetailsById(orderId)
+                .orElseThrow(() -> new ResourceNotFoundException("Order not found with id: " + orderId));
+
+        if (!order.getUser().getId().equals(userId)) {
+            throw new ForbiddenException("Not your order");
+        }
+
+        return OrderResponse.fromEntity(order);
+    }
+
+    @Transactional(readOnly = true)
+    public List<OrderResponse> getUserOrders(Long userId) {
+        return orderRepository.findByUserId(userId)
+                .stream()
+                .map(OrderResponse::fromEntity)
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<OrderResponse> getRestaurantOrders(Long restaurantId, Long ownerId) {
+        Restaurant restaurant = restaurantRepository.findById(restaurantId)
+                .orElseThrow(() -> new ResourceNotFoundException("Restaurant not found"));
+
+        if (restaurant.getOwner() == null || !restaurant.getOwner().getId().equals(ownerId)) {
+            throw new ForbiddenException("Not your restaurant");
+        }
+
+        return orderRepository.findByRestaurantId(restaurantId)
+                .stream()
+                .map(OrderResponse::fromEntity)
+                .toList();
+    }
+
+    @Transactional
+    public OrderResponse updateOrderStatus(Long orderId, OrderStatus newStatus, Long ownerId) {
+        Order order = orderRepository.findWithDetailsById(orderId)
+                .orElseThrow(() -> new ResourceNotFoundException("Order not found with id: " + orderId));
+
+        if (order.getRestaurant().getOwner() == null ||
+                !order.getRestaurant().getOwner().getId().equals(ownerId)) {
+            throw new ForbiddenException("Not your restaurant's order");
+        }
+
+        if (!order.getStatus().canTransitionTo(newStatus)) {
+            throw new ConflictException("Cannot change status from " + order.getStatus() + " to " + newStatus);
+        }
+
+        if (newStatus == OrderStatus.CANCELLED) {
+            refundOrder(order);
+        }
+
+        OrderStatus oldStatus = order.getStatus();
+        order.setStatus(newStatus);
+        Order saved = orderRepository.save(order);
+
+        eventPublisher.publishEvent(
+                new OrderStatusEvent(orderId, oldStatus, newStatus, order.getUser().getId()));
+
+        return OrderResponse.fromEntity(saved);
+    }
+
+    @Transactional
+    public OrderResponse cancelOrder(Long orderId, Long userId) {
+        Order order = orderRepository.findWithDetailsById(orderId)
+                .orElseThrow(() -> new ResourceNotFoundException("Order not found with id: " + orderId));
+
+        if (!order.getUser().getId().equals(userId)) {
+            throw new ForbiddenException("Not your order");
+        }
+
+        if (!order.getStatus().canTransitionTo(OrderStatus.CANCELLED)) {
+            throw new ConflictException("Cannot cancel order in " + order.getStatus() + " status");
+        }
+
+        refundOrder(order);
+
+        OrderStatus oldStatus = order.getStatus();
+        order.setStatus(OrderStatus.CANCELLED);
+        Order saved = orderRepository.save(order);
+
+        eventPublisher.publishEvent(
+                new OrderStatusEvent(orderId, oldStatus, OrderStatus.CANCELLED, userId));
+
+        return OrderResponse.fromEntity(saved);
+    }
+
+    private void refundOrder(Order order) {
+        User customer = order.getUser();
+        customer.setBalance(customer.getBalance().add(order.getTotalAmount()));
+        userRepository.save(customer);
+    }
 }
