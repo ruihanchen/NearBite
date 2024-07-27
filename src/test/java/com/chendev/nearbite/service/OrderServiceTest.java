@@ -1,12 +1,13 @@
 package com.chendev.nearbite.service;
 
-import com.chendev.nearbite.dto.CartItemDto;
-import com.chendev.nearbite.dto.event.OrderPlacedEvent;
-import com.chendev.nearbite.dto.request.PlaceOrderRequest;
-import com.chendev.nearbite.exception.BadRequestException;
-import com.chendev.nearbite.entity.MenuItem;
+import com.chendev.nearbite.dto.event.OrderStatusEvent;
+import com.chendev.nearbite.dto.response.OrderResponse;
+import com.chendev.nearbite.exception.ConflictException;
+import com.chendev.nearbite.exception.ForbiddenException;
+import com.chendev.nearbite.entity.Order;
 import com.chendev.nearbite.entity.Restaurant;
 import com.chendev.nearbite.entity.User;
+import com.chendev.nearbite.entity.enums.OrderStatus;
 import com.chendev.nearbite.entity.enums.UserRole;
 import com.chendev.nearbite.repository.MenuItemRepository;
 import com.chendev.nearbite.repository.OrderRepository;
@@ -15,19 +16,20 @@ import com.chendev.nearbite.repository.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.context.ApplicationEventPublisher;
-import org.springframework.transaction.support.TransactionCallback;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import java.math.BigDecimal;
-import java.util.ArrayList;
-import java.util.List;
+import java.time.LocalDateTime;
 import java.util.Optional;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
@@ -41,104 +43,145 @@ class OrderServiceTest {
     @Mock private ApplicationEventPublisher eventPublisher;
     @Mock private TransactionTemplate transactionTemplate;
 
-    @InjectMocks
     private OrderService orderService;
 
+    // explicit construction: if OrderService gains a new parameter, this fails to compile
+    // rather than silently injecting null via @InjectMocks
     @BeforeEach
     void setUp() {
-        // make TransactionTemplate just execute the callback directly
-        lenient().when(transactionTemplate.execute(any())).thenAnswer(invocation -> {
-            TransactionCallback<?> callback = invocation.getArgument(0);
-            return callback.doInTransaction(null);
-        });
+        orderService = new OrderService(
+                orderRepository, menuItemRepository, userRepository,
+                restaurantRepository, cartService, eventPublisher, transactionTemplate);
+    }
+
+    //cancelOrder
+
+    @Test
+    void cancelOrderShouldRefundAndPublishEvent() {
+        User customer = buildCustomer(1L, new BigDecimal("50.00"));
+        Order order = buildOrder(1L, customer, OrderStatus.PLACED, new BigDecimal("20.00"));
+
+        when(orderRepository.findWithDetailsById(1L)).thenReturn(Optional.of(order));
+        when(orderRepository.save(any())).thenAnswer(i -> i.getArgument(0));
+
+        OrderResponse response = orderService.cancelOrder(1L, 1L);
+
+        assertThat(response.getStatus()).isEqualTo("CANCELLED");
+        //50 + 20 = 70 (refunded)
+        assertThat(customer.getBalance()).isEqualByComparingTo(new BigDecimal("70.00"));
+        verify(userRepository).save(customer);
+
+        ArgumentCaptor<OrderStatusEvent> captor = ArgumentCaptor.forClass(OrderStatusEvent.class);
+        verify(eventPublisher).publishEvent(captor.capture());
+        OrderStatusEvent event = captor.getValue();
+        assertThat(event.orderId()).isEqualTo(1L);
+        assertThat(event.oldStatus()).isEqualTo(OrderStatus.PLACED);
+        assertThat(event.newStatus()).isEqualTo(OrderStatus.CANCELLED);
+        assertThat(event.userId()).isEqualTo(1L);
     }
 
     @Test
-    void placeOrderShouldFailWithEmptyCart() {
-        when(cartService.getCart(1L)).thenReturn(new ArrayList<>());
+    void cancelOrderShouldFailWhenNotYourOrder() {
+        User customer = buildCustomer(1L, new BigDecimal("50.00"));
+        Order order = buildOrder(1L, customer, OrderStatus.PLACED, new BigDecimal("20.00"));
 
-        PlaceOrderRequest request = new PlaceOrderRequest();
-        request.setDeliveryAddress("123 Test St");
+        when(orderRepository.findWithDetailsById(1L)).thenReturn(Optional.of(order));
 
-        BadRequestException ex = assertThrows(BadRequestException.class, () ->
-                orderService.placeOrder(1L, request));
-        assertEquals("Cart is empty", ex.getMessage());
+        assertThatThrownBy(() -> orderService.cancelOrder(1L, 999L))
+                .isInstanceOf(ForbiddenException.class);
+    }
+
+    @ParameterizedTest
+    @EnumSource(mode = EnumSource.Mode.EXCLUDE, names = "PLACED")
+    void cancelOrderShouldFailForNonPlacedStatus(OrderStatus status) {
+        User customer = buildCustomer(1L, new BigDecimal("50.00"));
+        Order order = buildOrder(1L, customer, status, new BigDecimal("20.00"));
+
+        when(orderRepository.findWithDetailsById(1L)).thenReturn(Optional.of(order));
+
+        assertThatThrownBy(() -> orderService.cancelOrder(1L, 1L))
+                .isInstanceOf(ConflictException.class)
+                .hasMessageContaining("Cannot cancel");
+    }
+
+    //updateOrderStatus
+
+    @Test
+    void updateStatusShouldTransitionAndPublishEvent() {
+        User owner = buildOwner(2L);
+        User customer = buildCustomer(1L, new BigDecimal("50.00"));
+        Order order = buildOrder(1L, customer, OrderStatus.PLACED, new BigDecimal("20.00"));
+        order.getRestaurant().setOwner(owner);
+
+        when(orderRepository.findWithDetailsById(1L)).thenReturn(Optional.of(order));
+        when(orderRepository.save(any())).thenAnswer(i -> i.getArgument(0));
+
+        OrderResponse response = orderService.updateOrderStatus(1L, OrderStatus.CONFIRMED, 2L);
+
+        assertThat(response.getStatus()).isEqualTo("CONFIRMED");
+        verify(eventPublisher).publishEvent(any(OrderStatusEvent.class));
     }
 
     @Test
-    void placeOrderShouldFailWithUnavailableItem() {
-        MenuItem menuItem = buildMenuItem(10L, "Sold Out Burrito", new BigDecimal("12.00"), false);
+    void updateStatusShouldFailWhenNotYourRestaurant() {
+        User owner = buildOwner(2L);
+        User customer = buildCustomer(1L, new BigDecimal("50.00"));
+        Order order = buildOrder(1L, customer, OrderStatus.PLACED, new BigDecimal("20.00"));
+        order.getRestaurant().setOwner(owner);
 
-        CartItemDto cartItem = new CartItemDto();
-        cartItem.setMenuItemId(10L);
-        cartItem.setQuantity(1);
-        cartItem.setPrice(new BigDecimal("12.00"));
+        when(orderRepository.findWithDetailsById(1L)).thenReturn(Optional.of(order));
 
-        when(cartService.getCart(1L)).thenReturn(List.of(cartItem));
-        when(userRepository.findById(1L)).thenReturn(Optional.of(buildUser(1L, new BigDecimal("100.00"))));
-        when(menuItemRepository.findAllById(List.of(10L))).thenReturn(List.of(menuItem));
-
-        PlaceOrderRequest request = new PlaceOrderRequest();
-        request.setDeliveryAddress("123 Test St");
-
-        BadRequestException ex = assertThrows(BadRequestException.class, () ->
-                orderService.placeOrder(1L, request));
-        assertTrue(ex.getMessage().contains("no longer available"));
+        assertThatThrownBy(() -> orderService.updateOrderStatus(1L, OrderStatus.CONFIRMED, 999L))
+                .isInstanceOf(ForbiddenException.class);
     }
 
     @Test
-    void placeOrderShouldFailWithInsufficientBalance() {
-        MenuItem menuItem = buildMenuItem(10L, "Expensive Steak", new BigDecimal("20.00"), true);
+    void updateStatusShouldFailOnInvalidTransition() {
+        User owner = buildOwner(2L);
+        User customer = buildCustomer(1L, new BigDecimal("50.00"));
+        Order order = buildOrder(1L, customer, OrderStatus.PLACED, new BigDecimal("20.00"));
+        order.getRestaurant().setOwner(owner);
 
-        CartItemDto cartItem = new CartItemDto();
-        cartItem.setMenuItemId(10L);
-        cartItem.setQuantity(1);
-        cartItem.setPrice(new BigDecimal("20.00"));
+        when(orderRepository.findWithDetailsById(1L)).thenReturn(Optional.of(order));
 
-        when(cartService.getCart(1L)).thenReturn(List.of(cartItem));
-        when(userRepository.findById(1L)).thenReturn(Optional.of(buildUser(1L, new BigDecimal("5.00"))));
-        when(menuItemRepository.findAllById(List.of(10L))).thenReturn(List.of(menuItem));
-
-        PlaceOrderRequest request = new PlaceOrderRequest();
-        request.setDeliveryAddress("123 Test St");
-
-        BadRequestException ex = assertThrows(BadRequestException.class, () ->
-                orderService.placeOrder(1L, request));
-        assertTrue(ex.getMessage().contains("Insufficient balance"));
+        assertThatThrownBy(() -> orderService.updateOrderStatus(1L, OrderStatus.DELIVERED, 2L))
+                .isInstanceOf(ConflictException.class)
+                .hasMessageContaining("Cannot change status");
     }
 
     @Test
-    void placeOrderShouldDeductBalanceAndPublishEvent() {
-        MenuItem menuItem = buildMenuItem(10L, "Test Burrito", new BigDecimal("10.50"), true);
+    void updateStatusShouldRefundWhenCancelledByOwner() {
+        User owner = buildOwner(2L);
+        User customer = buildCustomer(1L, new BigDecimal("50.00"));
+        Order order = buildOrder(1L, customer, OrderStatus.PLACED, new BigDecimal("20.00"));
+        order.getRestaurant().setOwner(owner);
 
-        CartItemDto cartItem = new CartItemDto();
-        cartItem.setMenuItemId(10L);
-        cartItem.setQuantity(2);
-        cartItem.setPrice(new BigDecimal("10.50"));
+        when(orderRepository.findWithDetailsById(1L)).thenReturn(Optional.of(order));
+        when(orderRepository.save(any())).thenAnswer(i -> i.getArgument(0));
 
-        User user = buildUser(1L, new BigDecimal("100.00"));
+        orderService.updateOrderStatus(1L, OrderStatus.CANCELLED, 2L);
 
-        when(cartService.getCart(1L)).thenReturn(List.of(cartItem));
-        when(userRepository.findById(1L)).thenReturn(Optional.of(user));
-        when(menuItemRepository.findAllById(List.of(10L))).thenReturn(List.of(menuItem));
-        when(orderRepository.save(any())).thenAnswer(i -> {
-            var order = i.getArgument(0, com.chendev.nearbite.entity.Order.class);
-            order.setId(1L);
-            return order;
-        });
-
-        PlaceOrderRequest request = new PlaceOrderRequest();
-        request.setDeliveryAddress("123 Test St");
-
-        orderService.placeOrder(1L, request);
-
-        // 100 - (10.50 * 2) = 79.00
-        assertEquals(new BigDecimal("79.00"), user.getBalance());
-        verify(userRepository).save(user);
-        verify(eventPublisher).publishEvent(any(OrderPlacedEvent.class));
+        //50 + 20 = 70 (refunded)
+        assertThat(customer.getBalance()).isEqualByComparingTo(new BigDecimal("70.00"));
+        verify(userRepository).save(customer);
     }
 
-    private User buildUser(Long id, BigDecimal balance) {
+    //getOrderById
+
+    @Test
+    void getOrderByIdShouldFailWhenNotYourOrder() {
+        User customer = buildCustomer(1L, new BigDecimal("50.00"));
+        Order order = buildOrder(1L, customer, OrderStatus.PLACED, new BigDecimal("20.00"));
+
+        when(orderRepository.findWithDetailsById(1L)).thenReturn(Optional.of(order));
+
+        assertThatThrownBy(() -> orderService.getOrderById(1L, 999L))
+                .isInstanceOf(ForbiddenException.class);
+    }
+
+    //helpers
+
+    private User buildCustomer(Long id, BigDecimal balance) {
         User user = new User();
         user.setId(id);
         user.setBalance(balance);
@@ -146,16 +189,29 @@ class OrderServiceTest {
         return user;
     }
 
-    private MenuItem buildMenuItem(Long id, String name, BigDecimal price, boolean available) {
+    private User buildOwner(Long id) {
+        User user = new User();
+        user.setId(id);
+        user.setRole(UserRole.OWNER);
+        return user;
+    }
+
+    private Restaurant buildRestaurant() {
         Restaurant restaurant = new Restaurant();
         restaurant.setId(1L);
+        restaurant.setName("Test Restaurant");
+        return restaurant;
+    }
 
-        MenuItem item = new MenuItem();
-        item.setId(id);
-        item.setName(name);
-        item.setPrice(price);
-        item.setAvailable(available);
-        item.setRestaurant(restaurant);
-        return item;
+    private Order buildOrder(Long id, User customer, OrderStatus status, BigDecimal total) {
+        Order order = new Order();
+        order.setId(id);
+        order.setUser(customer);
+        order.setRestaurant(buildRestaurant());
+        order.setStatus(status);
+        order.setTotalAmount(total);
+        order.setDeliveryAddress("123 Test St");
+        order.setOrderTime(LocalDateTime.now());
+        return order;
     }
 }

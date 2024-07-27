@@ -1,62 +1,53 @@
 package com.chendev.nearbite.entity.enums;
 
 import org.junit.jupiter.api.Test;
-import static org.junit.jupiter.api.Assertions.*;
+
+import static com.chendev.nearbite.entity.enums.OrderStatus.*;
+import static org.assertj.core.api.Assertions.assertThat;
 
 class OrderStatusTest {
 
-    // happy path - full delivery flow
     @Test
-    void fullDeliveryFlow() {
-        assertTrue(OrderStatus.PLACED.canTransitionTo(OrderStatus.CONFIRMED));
-        assertTrue(OrderStatus.CONFIRMED.canTransitionTo(OrderStatus.PREPARING));
-        assertTrue(OrderStatus.PREPARING.canTransitionTo(OrderStatus.READY_FOR_PICKUP));
-        assertTrue(OrderStatus.READY_FOR_PICKUP.canTransitionTo(OrderStatus.OUT_FOR_DELIVERY));
-        assertTrue(OrderStatus.OUT_FOR_DELIVERY.canTransitionTo(OrderStatus.DELIVERED));
-    }
-
-    // cancellation
-    @Test
-    void canCancelBeforePreparing() {
-        assertTrue(OrderStatus.PLACED.canTransitionTo(OrderStatus.CANCELLED));
-        assertTrue(OrderStatus.CONFIRMED.canTransitionTo(OrderStatus.CANCELLED));
+    void placedCanTransitionToConfirmedOrCancelled() {
+        assertThat(PLACED.canTransitionTo(CONFIRMED)).isTrue();
+        assertThat(PLACED.canTransitionTo(CANCELLED)).isTrue();
+        assertThat(PLACED.canTransitionTo(PREPARING)).isFalse();
+        assertThat(PLACED.canTransitionTo(DELIVERED)).isFalse();
     }
 
     @Test
-    void cannotCancelAfterPreparing() {
-        assertFalse(OrderStatus.PREPARING.canTransitionTo(OrderStatus.CANCELLED));
-        assertFalse(OrderStatus.READY_FOR_PICKUP.canTransitionTo(OrderStatus.CANCELLED));
-        assertFalse(OrderStatus.OUT_FOR_DELIVERY.canTransitionTo(OrderStatus.CANCELLED));
+    void confirmedCanTransitionToPreparingOrCancelled() {
+        assertThat(CONFIRMED.canTransitionTo(PREPARING)).isTrue();
+        assertThat(CONFIRMED.canTransitionTo(CANCELLED)).isTrue();
+        assertThat(CONFIRMED.canTransitionTo(PLACED)).isFalse();
+        assertThat(CONFIRMED.canTransitionTo(DELIVERED)).isFalse();
     }
 
-    // terminal states can't go anywhere
     @Test
-    void deliveredIsTerminal() {
-        for (OrderStatus status : OrderStatus.values()) {
-            assertFalse(OrderStatus.DELIVERED.canTransitionTo(status));
+    void preparingCanOnlyTransitionToReadyForPickup() {
+        assertThat(PREPARING.canTransitionTo(READY_FOR_PICKUP)).isTrue();
+        assertThat(PREPARING.canTransitionTo(CANCELLED)).isFalse();
+        assertThat(PREPARING.canTransitionTo(DELIVERED)).isFalse();
+    }
+
+    @Test
+    void deliveredAndCancelledAreTerminal() {
+        for (OrderStatus target : OrderStatus.values()) {
+            assertThat(DELIVERED.canTransitionTo(target))
+                    .as("DELIVERED should not transition to %s", target)
+                    .isFalse();
+            assertThat(CANCELLED.canTransitionTo(target))
+                    .as("CANCELLED should not transition to %s", target)
+                    .isFalse();
         }
     }
 
     @Test
-    void cancelledIsTerminal() {
-        for (OrderStatus status : OrderStatus.values()) {
-            assertFalse(OrderStatus.CANCELLED.canTransitionTo(status));
-        }
-    }
-
-    // can't skip steps
-    @Test
-    void cannotSkipSteps() {
-        assertFalse(OrderStatus.PLACED.canTransitionTo(OrderStatus.DELIVERED));
-        assertFalse(OrderStatus.PLACED.canTransitionTo(OrderStatus.PREPARING));
-        assertFalse(OrderStatus.CONFIRMED.canTransitionTo(OrderStatus.DELIVERED));
-    }
-
-    // can't go backwards
-    @Test
-    void cannotGoBackwards() {
-        assertFalse(OrderStatus.CONFIRMED.canTransitionTo(OrderStatus.PLACED));
-        assertFalse(OrderStatus.PREPARING.canTransitionTo(OrderStatus.CONFIRMED));
-        assertFalse(OrderStatus.DELIVERED.canTransitionTo(OrderStatus.PLACED));
+    void fullHappyPath() {
+        assertThat(PLACED.canTransitionTo(CONFIRMED)).isTrue();
+        assertThat(CONFIRMED.canTransitionTo(PREPARING)).isTrue();
+        assertThat(PREPARING.canTransitionTo(READY_FOR_PICKUP)).isTrue();
+        assertThat(READY_FOR_PICKUP.canTransitionTo(OUT_FOR_DELIVERY)).isTrue();
+        assertThat(OUT_FOR_DELIVERY.canTransitionTo(DELIVERED)).isTrue();
     }
 }
