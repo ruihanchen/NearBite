@@ -1,14 +1,14 @@
 package com.chendev.nearbite.controller;
 
+import com.chendev.nearbite.dto.request.TopUpRequest;
+import com.chendev.nearbite.dto.response.BalanceResponse;
 import com.chendev.nearbite.security.UserPrincipal;
 import com.chendev.nearbite.service.UserService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
-import java.math.BigDecimal;
-import java.util.HashMap;
-import java.util.Map;
+import jakarta.validation.Valid;
 
 @RestController
 @RequestMapping("/api/wallet")
@@ -21,20 +21,13 @@ public class WalletController {
     }
 
     @GetMapping("/balance")
-    public ResponseEntity<Map<String, Object>> getBalance(@AuthenticationPrincipal UserPrincipal currentUser) {
-        BigDecimal balance = userService.getBalance(currentUser.getId());
-        Map<String, Object> response = new HashMap<>();
-        response.put("balance", balance);
-        return ResponseEntity.ok(response);
+    public ResponseEntity<BalanceResponse> getBalance(@AuthenticationPrincipal UserPrincipal currentUser) {
+        return ResponseEntity.ok(userService.getBalance(currentUser.getId()));
     }
 
     @PostMapping("/topup")
-    public ResponseEntity<Map<String, Object>> topUp(@AuthenticationPrincipal UserPrincipal currentUser,
-                                                     @RequestParam BigDecimal amount) {
-        BigDecimal newBalance = userService.topUp(currentUser.getId(), amount);
-        Map<String, Object> response = new HashMap<>();
-        response.put("balance", newBalance);
-        response.put("message", "Top-up successful");
-        return ResponseEntity.ok(response);
+    public ResponseEntity<BalanceResponse> topUp(@AuthenticationPrincipal UserPrincipal currentUser,
+                                                 @Valid @RequestBody TopUpRequest request) {
+        return ResponseEntity.ok(userService.topUp(currentUser.getId(), request.getAmount()));
     }
 }

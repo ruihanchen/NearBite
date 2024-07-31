@@ -1,4 +1,4 @@
-package com.chendev.nearbite.dto;
+package com.chendev.nearbite.dto.request;
 
 import lombok.Data;
 

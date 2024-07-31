@@ -1,13 +1,12 @@
 package com.chendev.nearbite.controller;
 
+import com.chendev.nearbite.dto.response.FavoriteResponse;
 import com.chendev.nearbite.security.UserPrincipal;
 import com.chendev.nearbite.service.UserService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.HashMap;
-import java.util.Map;
 import java.util.Set;
 
 @RestController
@@ -26,12 +25,10 @@ public class FavoriteController {
     }
 
     @PostMapping("/{restaurantId}")
-    public ResponseEntity<Map<String, Object>> toggleFavorite(
+    public ResponseEntity<FavoriteResponse> toggleFavorite(
             @AuthenticationPrincipal UserPrincipal currentUser,
             @PathVariable Long restaurantId) {
         boolean favorited = userService.toggleFavorite(currentUser.getId(), restaurantId);
-        Map<String, Object> response = new HashMap<>();
-        response.put("favorited", favorited);
-        return ResponseEntity.ok(response);
+        return ResponseEntity.ok(new FavoriteResponse(favorited));
     }
 }

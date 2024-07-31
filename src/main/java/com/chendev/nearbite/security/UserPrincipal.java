@@ -9,22 +9,40 @@ import java.util.Collections;
 
 public class UserPrincipal implements UserDetails {
 
-    private Long id;
-    private String email;
-    private String password;
-    private Collection<? extends GrantedAuthority> authorities;
+    private final Long id;
+    private final String email;
+    private final String password;
+    private final String role;
+    private final Collection<? extends GrantedAuthority> authorities;
 
+    // from entity, used during login
     public UserPrincipal(User user) {
         this.id = user.getId();
         this.email = user.getEmail();
         this.password = user.getPassword();
+        this.role = user.getRole().name();
         this.authorities = Collections.singletonList(
                 new SimpleGrantedAuthority("ROLE_" + user.getRole().name())
         );
     }
 
+    // from JWT claims, used on every request after login
+    public UserPrincipal(Long id, String email, String role) {
+        this.id = id;
+        this.email = email;
+        this.password = null;
+        this.role = role;
+        this.authorities = Collections.singletonList(
+                new SimpleGrantedAuthority("ROLE_" + role)
+        );
+    }
+
     public Long getId() {
         return id;
+    }
+
+    public String getRole() {
+        return role;
     }
 
     @Override

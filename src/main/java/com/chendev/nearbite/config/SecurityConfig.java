@@ -1,6 +1,8 @@
 package com.chendev.nearbite.config;
 
+import com.chendev.nearbite.repository.UserRepository;
 import com.chendev.nearbite.security.JwtAuthenticationFilter;
+import com.chendev.nearbite.security.UserPrincipal;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -9,6 +11,8 @@ import org.springframework.security.config.annotation.authentication.configurati
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.core.userdetails.UserDetailsService;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
@@ -24,7 +28,6 @@ import java.util.Arrays;
 public class SecurityConfig {
 
     // spring security 6 dropped WebSecurityConfigurerAdapter
-    // filter injected here instead of constructor to avoid circular dep
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http,
                                                    JwtAuthenticationFilter jwtAuthenticationFilter) throws Exception {
@@ -44,12 +47,23 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/menu/**").hasRole("OWNER")
                         .requestMatchers(HttpMethod.PUT, "/api/menu/**").hasRole("OWNER")
                         .requestMatchers(HttpMethod.DELETE, "/api/menu/**").hasRole("OWNER")
+                        .requestMatchers(HttpMethod.PUT, "/api/orders/*/status").hasRole("OWNER")
+                        .requestMatchers(HttpMethod.PUT, "/api/orders/*/cancel").hasRole("CUSTOMER")
+                        .requestMatchers(HttpMethod.POST, "/api/reviews").hasRole("CUSTOMER")
                         .anyRequest().authenticated()
                 );
 
         http.addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
 
         return http.build();
+    }
+
+    // Spring needs this bean to build AuthenticationManager, but stateless JWT means we only hit it during login
+    @Bean
+    public UserDetailsService userDetailsService(UserRepository userRepository) {
+        return email -> userRepository.findByEmail(email.trim().toLowerCase())
+                .map(UserPrincipal::new)
+                .orElseThrow(() -> new UsernameNotFoundException("User not found with email: " + email));
     }
 
     @Bean
