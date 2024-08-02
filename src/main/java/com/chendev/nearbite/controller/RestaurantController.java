@@ -1,7 +1,7 @@
 package com.chendev.nearbite.controller;
 
-import com.chendev.nearbite.dto.NearbyRestaurantDto;
-import com.chendev.nearbite.dto.RestaurantDto;
+import com.chendev.nearbite.dto.request.RestaurantRequest;
+import com.chendev.nearbite.dto.response.RestaurantResponse;
 import com.chendev.nearbite.entity.enums.CuisineType;
 import com.chendev.nearbite.security.UserPrincipal;
 import com.chendev.nearbite.service.RestaurantService;
@@ -9,6 +9,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
+
 import jakarta.validation.Valid;
 import java.util.List;
 
@@ -23,16 +24,13 @@ public class RestaurantController {
     }
 
     @GetMapping
-    public ResponseEntity<List<RestaurantDto>> getAllRestaurants(
+    public ResponseEntity<List<RestaurantResponse>> getRestaurants(
             @RequestParam(required = false) CuisineType cuisine) {
-        if (cuisine != null) {
-            return ResponseEntity.ok(restaurantService.getRestaurantsByCuisine(cuisine));
-        }
-        return ResponseEntity.ok(restaurantService.getAllRestaurants());
+        return ResponseEntity.ok(restaurantService.getRestaurants(cuisine));
     }
 
     @GetMapping("/nearby")
-    public ResponseEntity<List<NearbyRestaurantDto>> getNearbyRestaurants(
+    public ResponseEntity<List<RestaurantResponse>> getNearbyRestaurants(
             @RequestParam double lat,
             @RequestParam double lng,
             @RequestParam(defaultValue = "5") double radius) {
@@ -40,30 +38,33 @@ public class RestaurantController {
     }
 
     @GetMapping("/mine")
-    public ResponseEntity<RestaurantDto> getMyRestaurant(@AuthenticationPrincipal UserPrincipal currentUser) {
+    public ResponseEntity<RestaurantResponse> getMyRestaurant(@AuthenticationPrincipal UserPrincipal currentUser) {
         return ResponseEntity.ok(restaurantService.getMyRestaurant(currentUser.getId()));
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<RestaurantDto> getRestaurantById(@PathVariable Long id) {
+    public ResponseEntity<RestaurantResponse> getRestaurantById(@PathVariable Long id) {
         return ResponseEntity.ok(restaurantService.getRestaurantById(id));
     }
 
     @PostMapping
-    public ResponseEntity<RestaurantDto> createRestaurant(@AuthenticationPrincipal UserPrincipal currentUser,
-                                                          @Valid @RequestBody RestaurantDto dto) {
-        RestaurantDto created = restaurantService.createRestaurant(dto, currentUser.getId());
-        return ResponseEntity.status(HttpStatus.CREATED).body(created);
+    public ResponseEntity<RestaurantResponse> createRestaurant(@AuthenticationPrincipal UserPrincipal currentUser,
+                                                               @Valid @RequestBody RestaurantRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(restaurantService.createRestaurant(request, currentUser.getId()));
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<RestaurantDto> updateRestaurant(@PathVariable Long id, @Valid @RequestBody RestaurantDto dto) {
-        return ResponseEntity.ok(restaurantService.updateRestaurant(id, dto));
+    public ResponseEntity<RestaurantResponse> updateRestaurant(@AuthenticationPrincipal UserPrincipal currentUser,
+                                                               @PathVariable Long id,
+                                                               @Valid @RequestBody RestaurantRequest request) {
+        return ResponseEntity.ok(restaurantService.updateRestaurant(id, request, currentUser.getId()));
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> deleteRestaurant(@PathVariable Long id) {
-        restaurantService.deleteRestaurant(id);
+    public ResponseEntity<Void> deleteRestaurant(@AuthenticationPrincipal UserPrincipal currentUser,
+                                                 @PathVariable Long id) {
+        restaurantService.deleteRestaurant(id, currentUser.getId());
         return ResponseEntity.noContent().build();
     }
 }
