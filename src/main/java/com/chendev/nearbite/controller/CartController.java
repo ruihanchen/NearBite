@@ -1,7 +1,7 @@
 package com.chendev.nearbite.controller;
 
-import com.chendev.nearbite.dto.AddToCartRequest;
-import com.chendev.nearbite.dto.CartItemDto;
+import com.chendev.nearbite.dto.request.AddToCartRequest;
+import com.chendev.nearbite.dto.response.CartItemResponse;
 import com.chendev.nearbite.security.UserPrincipal;
 import com.chendev.nearbite.service.CartService;
 import org.springframework.http.ResponseEntity;
@@ -22,7 +22,7 @@ public class CartController {
     }
 
     @GetMapping
-    public ResponseEntity<List<CartItemDto>> getCart(@AuthenticationPrincipal UserPrincipal currentUser) {
+    public ResponseEntity<List<CartItemResponse>> getCart(@AuthenticationPrincipal UserPrincipal currentUser) {
         return ResponseEntity.ok(cartService.getCart(currentUser.getId()));
     }
 
@@ -44,12 +44,8 @@ public class CartController {
     @DeleteMapping("/remove/{menuItemId}")
     public ResponseEntity<String> removeFromCart(@AuthenticationPrincipal UserPrincipal currentUser,
                                                  @PathVariable Long menuItemId) {
-        try {
-            cartService.removeFromCart(currentUser.getId(), menuItemId);
-            return ResponseEntity.ok("Item removed from cart");
-        } catch (Exception e) {
-            return ResponseEntity.ok("Item was not in cart");
-        }
+        cartService.removeFromCart(currentUser.getId(), menuItemId);
+        return ResponseEntity.ok("Item removed from cart");
     }
 
     @DeleteMapping("/clear")

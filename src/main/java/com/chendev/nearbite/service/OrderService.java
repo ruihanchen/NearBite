@@ -1,6 +1,6 @@
 package com.chendev.nearbite.service;
 
-import com.chendev.nearbite.dto.CartItemDto;
+import com.chendev.nearbite.dto.response.CartItemResponse;
 import com.chendev.nearbite.dto.event.OrderPlacedEvent;
 import com.chendev.nearbite.dto.event.OrderStatusEvent;
 import com.chendev.nearbite.dto.request.PlaceOrderRequest;
@@ -56,7 +56,7 @@ public class OrderService {
 
     // no @Transactional: managed by TransactionTemplate to keep Redis I/O outside TX
     public OrderResponse placeOrder(Long userId, PlaceOrderRequest request) {
-        List<CartItemDto> cartItems = cartService.getCart(userId);
+        List<CartItemResponse> cartItems = cartService.getCart(userId);
         if (cartItems.isEmpty()) {
             throw new BadRequestException("Cart is empty");
         }
@@ -67,7 +67,7 @@ public class OrderService {
 
             // batch load all menu items instead of one-by-one
             List<Long> menuItemIds = cartItems.stream()
-                    .map(CartItemDto::getMenuItemId)
+                    .map(CartItemResponse::menuItemId)
                     .toList();
             Map<Long, MenuItem> menuItemMap = menuItemRepository.findAllById(menuItemIds)
                     .stream()
@@ -96,8 +96,8 @@ public class OrderService {
             order.setOrderTime(LocalDateTime.now());
 
             BigDecimal total = BigDecimal.ZERO;
-            for (CartItemDto cartItem : cartItems) {
-                MenuItem menuItem = menuItemMap.get(cartItem.getMenuItemId());
+            for (CartItemResponse cartItem : cartItems) {
+                MenuItem menuItem = menuItemMap.get(cartItem.menuItemId());
 
                 if (!menuItem.isAvailable()) {
                     throw new BadRequestException(menuItem.getName() + " is no longer available");
@@ -106,12 +106,12 @@ public class OrderService {
                 OrderItem orderItem = new OrderItem();
                 orderItem.setOrder(order);
                 orderItem.setMenuItem(menuItem);
-                orderItem.setQuantity(cartItem.getQuantity());
+                orderItem.setQuantity(cartItem.quantity());
                 // lock in current price, order total shouldn't change if menu updates later
                 orderItem.setPrice(menuItem.getPrice());
 
                 order.getItems().add(orderItem);
-                total = total.add(menuItem.getPrice().multiply(BigDecimal.valueOf(cartItem.getQuantity())));
+                total = total.add(menuItem.getPrice().multiply(BigDecimal.valueOf(cartItem.quantity())));
             }
 
             if (user.getBalance().compareTo(total) < 0) {
