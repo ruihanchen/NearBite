@@ -50,6 +50,8 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.PUT, "/api/orders/*/status").hasRole("OWNER")
                         .requestMatchers(HttpMethod.PUT, "/api/orders/*/cancel").hasRole("CUSTOMER")
                         .requestMatchers(HttpMethod.POST, "/api/reviews").hasRole("CUSTOMER")
+                        .requestMatchers(HttpMethod.PUT, "/api/reviews/*").hasRole("CUSTOMER")
+                        .requestMatchers(HttpMethod.DELETE, "/api/reviews/*").hasRole("CUSTOMER")
                         .anyRequest().authenticated()
                 );
 

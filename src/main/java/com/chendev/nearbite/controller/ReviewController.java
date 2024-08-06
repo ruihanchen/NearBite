@@ -1,7 +1,7 @@
 package com.chendev.nearbite.controller;
 
-import com.chendev.nearbite.dto.CreateReviewRequest;
-import com.chendev.nearbite.dto.ReviewDto;
+import com.chendev.nearbite.dto.request.ReviewRequest;
+import com.chendev.nearbite.dto.response.ReviewResponse;
 import com.chendev.nearbite.security.UserPrincipal;
 import com.chendev.nearbite.service.ReviewService;
 import org.springframework.http.HttpStatus;
@@ -23,24 +23,22 @@ public class ReviewController {
     }
 
     @PostMapping
-    public ResponseEntity<ReviewDto> addReview(@AuthenticationPrincipal UserPrincipal currentUser,
-                                               @Valid @RequestBody CreateReviewRequest request) {
-        ReviewDto review = reviewService.addReview(currentUser.getId(), request.getRestaurantId(),
-                request.getRating(), request.getComment());
-        return ResponseEntity.status(HttpStatus.CREATED).body(review);
+    public ResponseEntity<ReviewResponse> addReview(@AuthenticationPrincipal UserPrincipal currentUser,
+                                                    @Valid @RequestBody ReviewRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(reviewService.addReview(request, currentUser.getId()));
     }
 
     @GetMapping("/restaurant/{restaurantId}")
-    public ResponseEntity<List<ReviewDto>> getReviewsByRestaurant(@PathVariable Long restaurantId) {
+    public ResponseEntity<List<ReviewResponse>> getReviewsByRestaurant(@PathVariable Long restaurantId) {
         return ResponseEntity.ok(reviewService.getReviewsByRestaurant(restaurantId));
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<ReviewDto> updateReview(@AuthenticationPrincipal UserPrincipal currentUser,
-                                                  @PathVariable Long id,
-                                                  @Valid @RequestBody CreateReviewRequest request) {
-        return ResponseEntity.ok(reviewService.updateReview(id, currentUser.getId(),
-                request.getRating(), request.getComment()));
+    public ResponseEntity<ReviewResponse> updateReview(@AuthenticationPrincipal UserPrincipal currentUser,
+                                                       @PathVariable Long id,
+                                                       @Valid @RequestBody ReviewRequest request) {
+        return ResponseEntity.ok(reviewService.updateReview(id, request, currentUser.getId()));
     }
 
     @DeleteMapping("/{id}")
