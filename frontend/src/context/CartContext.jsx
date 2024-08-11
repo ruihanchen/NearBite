@@ -1,6 +1,6 @@
 import { createContext, useState, useContext, useEffect, useCallback } from 'react';
 import { useAuth } from './AuthContext';
-import api from '../api/axios';
+import api from '../api/client';
  
 const CartContext = createContext(null);
  

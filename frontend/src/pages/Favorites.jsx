@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import api from '../api/axios';
+import api from '../api/client';
 import RestaurantCard from '../components/RestaurantCard';
 import styles from './Favorites.module.css';
  

@@ -1,6 +1,8 @@
 import { BrowserRouter, Routes, Route } from 'react-router-dom'
 import { AuthProvider } from './context/AuthContext'
 import { CartProvider } from './context/CartContext'
+import ErrorBoundary from './components/ErrorBoundary'
+import ProtectedRoute from './components/ProtectedRoute'
 import Navbar from './components/Navbar'
 import Home from './pages/Home'
 import Login from './pages/Login'
@@ -16,18 +18,28 @@ function App() {
     <BrowserRouter>
       <AuthProvider>
         <CartProvider>
-          <div className="App">
-            <Navbar />
-            <Routes>
-              <Route path="/" element={<Home />} />
-              <Route path="/login" element={<Login />} />
-              <Route path="/restaurant/:id" element={<RestaurantDetail />} />
-              <Route path="/cart" element={<Cart />} />
-              <Route path="/orders" element={<OrderHistory />} />
-              <Route path="/dashboard" element={<OwnerDashboard />} />
-              <Route path="/favorites" element={<Favorites />} />
-            </Routes>
-          </div>
+          <ErrorBoundary>
+            <div className="App">
+              <Navbar />
+              <Routes>
+                <Route path="/" element={<Home />} />
+                <Route path="/login" element={<Login />} />
+                <Route path="/restaurant/:id" element={<RestaurantDetail />} />
+                <Route path="/cart" element={
+                  <ProtectedRoute><Cart /></ProtectedRoute>
+                } />
+                <Route path="/orders" element={
+                  <ProtectedRoute><OrderHistory /></ProtectedRoute>
+                } />
+                <Route path="/dashboard" element={
+                  <ProtectedRoute role="OWNER"><OwnerDashboard /></ProtectedRoute>
+                } />
+                <Route path="/favorites" element={
+                  <ProtectedRoute><Favorites /></ProtectedRoute>
+                } />
+              </Routes>
+            </div>
+          </ErrorBoundary>
         </CartProvider>
       </AuthProvider>
     </BrowserRouter>

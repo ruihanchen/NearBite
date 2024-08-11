@@ -1,34 +1,43 @@
-import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { useAuth } from '../context/AuthContext';
-import styles from './Login.module.css';
+import { useState, FormEvent } from 'react'
+import { useNavigate } from 'react-router-dom'
+import axios from 'axios'
+import { useAuth } from '../context/AuthContext'
+import styles from './Login.module.css'
  
-function Login() {
-  const [isRegister, setIsRegister] = useState(false);
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [firstName, setFirstName] = useState('');
-  const [lastName, setLastName] = useState('');
-  const [role, setRole] = useState('CUSTOMER');
-  const [error, setError] = useState('');
-  const { login, register } = useAuth();
-  const navigate = useNavigate();
+export default function Login() {
+  const [isRegister, setIsRegister] = useState(false)
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [firstName, setFirstName] = useState('')
+  const [lastName, setLastName] = useState('')
+  const [role, setRole] = useState('CUSTOMER')
+  const [error, setError] = useState('')
+  const [submitting, setSubmitting] = useState(false)
+  const { login, register } = useAuth()
+  const navigate = useNavigate()
  
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    setError('');
+  const handleSubmit = async (e: FormEvent) => {
+    e.preventDefault()
+    setError('')
+    setSubmitting(true)
  
     try {
       if (isRegister) {
-        await register({ email, password, firstName, lastName, role });
+        await register({ email, password, firstName, lastName, role })
       } else {
-        await login(email, password);
+        await login(email, password)
       }
-      navigate('/');
+      navigate('/')
     } catch (err) {
-      setError(err.response?.data?.error || err.response?.data?.message || 'Something went wrong');
+      if (axios.isAxiosError(err) && err.response?.data?.message) {
+        setError(err.response.data.message)
+      } else {
+        setError('Something went wrong')
+      }
+    } finally {
+      setSubmitting(false)
     }
-  };
+  }
  
   return (
     <div className={styles.container}>
@@ -85,20 +94,18 @@ function Login() {
             </select>
           )}
  
-          <button type="submit" className={styles.submitBtn}>
+          <button type="submit" className={styles.submitBtn} disabled={submitting}>
             {isRegister ? 'Sign Up' : 'Log In'}
           </button>
         </form>
  
         <p className={styles.toggle}>
           {isRegister ? 'Already have an account? ' : "Don't have an account? "}
-          <span onClick={() => { setIsRegister(!isRegister); setError(''); }}>
+          <span onClick={() => { setIsRegister(!isRegister); setError('') }}>
             {isRegister ? 'Log In' : 'Sign Up'}
           </span>
         </p>
       </div>
     </div>
-  );
+  )
 }
- 
-export default Login;

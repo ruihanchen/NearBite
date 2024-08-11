@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useCart } from '../context/CartContext';
-import api from '../api/axios';
+import api from '../api/client';
 import styles from './Cart.module.css';
  
 function Cart() {
@@ -107,7 +107,6 @@ function Cart() {
                     }
                   }}
                 >
-                  −
                 </button>
                 <span className={styles.qty}>{item.quantity}</span>
                 <button

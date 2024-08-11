@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { useAuth } from '../context/AuthContext';
-import api from '../api/axios';
+import api from '../api/client';
 import SockJS from 'sockjs-client';
 import { Client } from '@stomp/stompjs';
 import styles from './OrderHistory.module.css';

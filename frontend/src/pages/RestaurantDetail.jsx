@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
-import api from '../api/axios';
+import api from '../api/client';
 import styles from './RestaurantDetail.module.css';
  
 const DEFAULT_CENTER = [37.8755, -122.2588];

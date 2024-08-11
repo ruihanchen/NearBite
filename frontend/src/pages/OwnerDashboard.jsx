@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import api from '../api/axios';
+import api from '../api/client';
 import styles from './OwnerDashboard.module.css';
  
 const PLATFORM_FEE_RATE = 0.15;

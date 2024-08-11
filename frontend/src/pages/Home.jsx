@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { useAuth } from '../context/AuthContext';
-import api from '../api/axios';
+import api from '../api/client';
 import RestaurantCard from '../components/RestaurantCard';
 import styles from './Home.module.css';
  
