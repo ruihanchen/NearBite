@@ -53,6 +53,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
  
   const logout = () => {
+    // don't await, logout UX shouldn't depend on server reachability; token expires anyway
+    client.post('/auth/logout').catch(() => {})
     localStorage.removeItem('token')
     localStorage.removeItem('user')
     setUser(null)

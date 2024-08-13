@@ -58,4 +58,13 @@ public class JwtTokenProvider {
             return null;
         }
     }
+
+    public Date getExpiration(String token) {
+        return Jwts.parser()
+                .verifyWith(getSigningKey())
+                .build()
+                .parseSignedClaims(token)
+                .getPayload()
+                .getExpiration();
+    }
 }
