@@ -21,3 +21,37 @@ export interface User {
   email: string
   role: string
 }
+
+// backend uses @JsonInclude(NON_NULL): absent field ≠ null field
+export interface RestaurantResponse {
+  id: number
+  name: string
+  description?: string
+  address?: string
+  phoneNumber?: string
+  latitude: number
+  longitude: number
+  cuisineType?: string
+  distance?: number
+  averageRating?: number
+}
+ 
+export interface MenuItemResponse {
+  id: number
+  name: string
+  description?: string
+  price: number
+  imgUrl?: string
+  available: boolean
+  restaurantId: number
+}
+ 
+export interface ReviewResponse {
+  id: number
+  userId: number
+  userFirstName?: string
+  restaurantId: number
+  rating: number
+  comment?: string
+  createdAt: string
+}

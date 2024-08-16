@@ -1,17 +1,17 @@
-import { Link, useNavigate } from 'react-router-dom';
-import { useAuth } from '../context/AuthContext';
-import { useCart } from '../context/CartContext';
-import styles from './Navbar.module.css';
+import { Link, useNavigate } from 'react-router-dom'
+import { useAuth } from '../context/AuthContext'
+import { useCart } from '../context/CartContext'
+import styles from './Navbar.module.css'
  
-function Navbar() {
-  const { user, logout } = useAuth();
-  const { cartCount } = useCart();
-  const navigate = useNavigate();
+export default function Navbar() {
+  const { user, logout } = useAuth()
+  const { cartCount } = useCart() as any
+  const navigate = useNavigate()
  
   const handleLogout = () => {
-    logout();
-    navigate('/');
-  };
+    logout()
+    navigate('/')
+  }
  
   return (
     <nav className={styles.navbar}>
@@ -35,7 +35,5 @@ function Navbar() {
         )}
       </div>
     </nav>
-  );
+  )
 }
- 
-export default Navbar;
