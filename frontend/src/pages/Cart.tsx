@@ -1,79 +1,80 @@
-import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { useCart } from '../context/CartContext';
-import api from '../api/client';
-import styles from './Cart.module.css';
+import { useState, useEffect } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { useCart } from '../context/CartContext'
+import client from '../api/client'
+import type { BalanceResponse } from '../api/types'
+import styles from './Cart.module.css'
  
-function Cart() {
-  const { cartItems, updateQuantity, removeFromCart, clearCart } = useCart();
-  const [deliveryAddress, setDeliveryAddress] = useState('');
-  const [placing, setPlacing] = useState(false);
-  const [balance, setBalance] = useState(null);
-  const [showTopUp, setShowTopUp] = useState(false);
-  const [customAmount, setCustomAmount] = useState('');
-  const navigate = useNavigate();
+export default function Cart() {
+  const { cartItems, updateQuantity, removeFromCart, clearCart } = useCart()
+  const [deliveryAddress, setDeliveryAddress] = useState('')
+  const [placing, setPlacing] = useState(false)
+  const [balance, setBalance] = useState<number | null>(null)
+  const [showTopUp, setShowTopUp] = useState(false)
+  const [customAmount, setCustomAmount] = useState('')
+  const navigate = useNavigate()
  
   useEffect(() => {
-    fetchBalance();
-  }, []);
+    fetchBalance()
+  }, [])
  
   const fetchBalance = async () => {
     try {
-      const res = await api.get('/wallet/balance');
-      setBalance(res.data.balance);
+      const res = await client.get<BalanceResponse>('/wallet/balance')
+      setBalance(res.data.balance)
     } catch (err) {
-      console.error('Failed to fetch balance', err);
+      console.error('Failed to fetch balance', err)
     }
-  };
+  }
  
   const total = cartItems.reduce(
-    (sum, item) => sum + item.price * item.quantity, 0
-  );
+    (sum, item) => sum + item.price * item.quantity, 0,
+  )
  
-  const insufficientBalance = balance !== null && balance < total;
+  const insufficientBalance = balance !== null && balance < total
  
-  const handleTopUp = async (amount) => {
+  const handleTopUp = async (amount: number) => {
     try {
-      const res = await api.post(`/wallet/topup?amount=${amount}`);
-      setBalance(res.data.balance);
-      setShowTopUp(false);
-      setCustomAmount('');
-    } catch (err) {
-      alert(err.response?.data?.message || 'Top-up failed');
+      const res = await client.post<BalanceResponse>('/wallet/topup', { amount })
+      setBalance(res.data.balance)
+      setShowTopUp(false)
+      setCustomAmount('')
+    } catch (err: any) {
+      alert(err.response?.data?.message || 'Top-up failed')
     }
-  };
+  }
  
   const handleCustomTopUp = () => {
-    const amount = parseFloat(customAmount);
+    const amount = parseFloat(customAmount)
     if (!amount || amount <= 0) {
-      alert('Please enter a valid amount');
-      return;
+      alert('Please enter a valid amount')
+      return
     }
     if (amount > 200) {
-      alert('Maximum top-up is $200');
-      return;
+      alert('Maximum top-up is $200')
+      return
     }
-    handleTopUp(amount);
-  };
+    handleTopUp(amount)
+  }
  
   const handlePlaceOrder = async () => {
     if (!deliveryAddress.trim()) {
-      alert('Please enter a delivery address');
-      return;
+      alert('Please enter a delivery address')
+      return
     }
  
-    setPlacing(true);
+    setPlacing(true)
     try {
-      await api.post('/orders', { deliveryAddress });
-      await clearCart();
-      await fetchBalance();
-      navigate('/orders');
-    } catch (err) {
-      alert(err.response?.data?.message || 'Failed to place order');
+      await client.post('/orders', { deliveryAddress })
+      await clearCart()
+      await fetchBalance()
+      navigate('/orders')
+    } catch (err: any) {
+      alert(err.response?.data?.message || 'Failed to place order')
     } finally {
-      setPlacing(false);
+      setPlacing(false)
     }
-  };
+  }
  
   if (cartItems.length === 0) {
     return (
@@ -81,7 +82,7 @@ function Cart() {
         <h2>Your cart is empty</h2>
         <p>Browse restaurants and add some food!</p>
       </div>
-    );
+    )
   }
  
   return (
@@ -89,7 +90,7 @@ function Cart() {
       <h2>Your Cart</h2>
  
       <div className={styles.items}>
-        {cartItems.map(item => (
+        {cartItems.map((item) => (
           <div key={item.menuItemId} className={styles.item}>
             <div className={styles.itemInfo}>
               <h3>{item.name}</h3>
@@ -101,12 +102,13 @@ function Cart() {
                   className={styles.qtyBtn}
                   onClick={() => {
                     if (item.quantity <= 1) {
-                      removeFromCart(item.menuItemId);
+                      removeFromCart(item.menuItemId)
                     } else {
-                      updateQuantity(item.menuItemId, item.quantity - 1);
+                      updateQuantity(item.menuItemId, item.quantity - 1)
                     }
                   }}
                 >
+                  −
                 </button>
                 <span className={styles.qty}>{item.quantity}</span>
                 <button
@@ -147,7 +149,7 @@ function Cart() {
         {showTopUp && (
           <div className={styles.topUpSection}>
             <div className={styles.presetAmounts}>
-              {[20, 50, 100].map(amt => (
+              {[20, 50, 100].map((amt) => (
                 <button
                   key={amt}
                   className={styles.presetBtn}
@@ -191,7 +193,5 @@ function Cart() {
         </button>
       </div>
     </div>
-  );
+  )
 }
- 
-export default Cart;

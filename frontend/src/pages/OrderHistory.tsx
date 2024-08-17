@@ -1,85 +1,79 @@
-import { useState, useEffect, useRef } from 'react';
-import { useAuth } from '../context/AuthContext';
-import api from '../api/client';
-import SockJS from 'sockjs-client';
-import { Client } from '@stomp/stompjs';
-import styles from './OrderHistory.module.css';
+import { useState, useEffect, useRef } from 'react'
+import { useAuth } from '../context/AuthContext'
+import client from '../api/client'
+import type { OrderResponse, OrderStatusUpdate } from '../api/types'
+import { STATUS_COLORS } from '../constants/order'
+import SockJS from 'sockjs-client'
+import { Client } from '@stomp/stompjs'
+import styles from './OrderHistory.module.css'
  
-const STATUS_COLORS = {
-  PLACED: '#95a5a6',
-  CONFIRMED: '#3498db',
-  PREPARING: '#f39c12',
-  READY_FOR_PICKUP: '#e67e22',
-  OUT_FOR_DELIVERY: '#9b59b6',
-  DELIVERED: '#27ae60',
-  CANCELLED: '#e74c3c',
-};
+const WS_URL = (import.meta.env.VITE_API_URL || 'http://localhost:8080/api').replace('/api', '/ws')
  
-function OrderHistory() {
-  const { user } = useAuth();
-  const [orders, setOrders] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const clientRef = useRef(null);
+export default function OrderHistory() {
+  const { user } = useAuth()
+  const [orders, setOrders] = useState<OrderResponse[]>([])
+  const [loading, setLoading] = useState(true)
+  const clientRef = useRef<Client | null>(null)
  
   useEffect(() => {
-    fetchOrders();
-  }, []);
+    fetchOrders()
+  }, [])
  
-  // websocket for live status updates
   useEffect(() => {
-    if (!user) return;
+    if (!user) return
  
-    const client = new Client({
-      webSocketFactory: () => new SockJS('http://localhost:8080/ws'),
+    const stompClient = new Client({
+      webSocketFactory: () => new SockJS(WS_URL),
       onConnect: () => {
-        client.subscribe(`/topic/orders/${user.id}`, (message) => {
-          const update = JSON.parse(message.body);
-          setOrders(prev => prev.map(order =>
-            order.id === update.orderId
-              ? { ...order, status: update.newStatus }
-              : order
-          ));
-        });
+        stompClient.subscribe(`/topic/orders/${user.id}`, (message) => {
+          const update: OrderStatusUpdate = JSON.parse(message.body)
+          setOrders((prev) =>
+            prev.map((order) =>
+              order.id === update.orderId
+                ? { ...order, status: update.newStatus }
+                : order,
+            ),
+          )
+        })
       },
-      // don't spam the console
       debug: () => {},
-    });
+    })
  
-    client.activate();
-    clientRef.current = client;
+    stompClient.activate()
+    clientRef.current = stompClient
  
     return () => {
-      if (clientRef.current) {
-        clientRef.current.deactivate();
-      }
-    };
-  }, [user]);
+      clientRef.current?.deactivate()
+    }
+  }, [user])
  
   const fetchOrders = async () => {
     try {
-      const res = await api.get('/orders');
-      setOrders(res.data);
+      const res = await client.get<OrderResponse[]>('/orders')
+      setOrders(res.data)
     } catch (err) {
-      console.error('Failed to fetch orders', err);
+      console.error('Failed to fetch orders', err)
     } finally {
-      setLoading(false);
+      setLoading(false)
     }
-  };
+  }
  
-  const handleCancel = async (orderId) => {
-    if (!window.confirm('Cancel this order?')) return;
+  const handleCancel = async (orderId: number) => {
+    if (!window.confirm('Cancel this order?')) return
  
     try {
-      await api.put(`/orders/${orderId}/cancel`);
-      setOrders(prev => prev.map(order =>
-        order.id === orderId ? { ...order, status: 'CANCELLED' } : order
-      ));
-    } catch (err) {
-      alert(err.response?.data?.message || 'Cannot cancel this order');
+      await client.put(`/orders/${orderId}/cancel`)
+      setOrders((prev) =>
+        prev.map((order) =>
+          order.id === orderId ? { ...order, status: 'CANCELLED' } : order,
+        ),
+      )
+    } catch (err: any) {
+      alert(err.response?.data?.message || 'Cannot cancel this order')
     }
-  };
+  }
  
-  if (loading) return <div className={styles.loading}>Loading...</div>;
+  if (loading) return <div className={styles.loading}>Loading...</div>
  
   return (
     <div className={styles.container}>
@@ -89,7 +83,7 @@ function OrderHistory() {
         <p className={styles.empty}>No orders yet</p>
       ) : (
         <div className={styles.orderList}>
-          {orders.map(order => (
+          {orders.map((order) => (
             <div key={order.id} className={styles.orderCard}>
               <div className={styles.orderHeader}>
                 <div>
@@ -134,7 +128,5 @@ function OrderHistory() {
         </div>
       )}
     </div>
-  );
+  )
 }
- 
-export default OrderHistory;

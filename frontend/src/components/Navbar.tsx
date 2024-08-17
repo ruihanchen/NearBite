@@ -5,7 +5,7 @@ import styles from './Navbar.module.css'
  
 export default function Navbar() {
   const { user, logout } = useAuth()
-  const { cartCount } = useCart() as any
+  const { cartCount } = useCart()
   const navigate = useNavigate()
  
   const handleLogout = () => {

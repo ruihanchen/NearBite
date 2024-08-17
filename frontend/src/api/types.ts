@@ -55,3 +55,38 @@ export interface ReviewResponse {
   comment?: string
   createdAt: string
 }
+ 
+export interface CartItemResponse {
+  menuItemId: number
+  name: string
+  price: number
+  quantity: number
+  imgUrl?: string
+}
+ 
+export interface OrderResponse {
+  id: number
+  userId: number
+  restaurantId: number
+  restaurantName: string
+  status: string
+  totalAmount: number
+  deliveryAddress: string
+  orderTime: string
+  items: OrderItemInfo[]
+}
+ 
+export interface OrderItemInfo {
+  menuItemId: number
+  name: string
+  quantity: number
+  price: number
+}
+ 
+// WebSocket message shape for order status updates
+export interface OrderStatusUpdate {
+  orderId: number
+  oldStatus: string
+  newStatus: string
+  userId: number
+}
