@@ -19,6 +19,8 @@ import com.chendev.nearbite.repository.MenuItemRepository;
 import com.chendev.nearbite.repository.OrderRepository;
 import com.chendev.nearbite.repository.RestaurantRepository;
 import com.chendev.nearbite.repository.UserRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -28,10 +30,13 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.stream.Collectors;
 
 @Service
 public class OrderService {
+
+    private static final Logger log = LoggerFactory.getLogger(OrderService.class);
 
     private final OrderRepository orderRepository;
     private final MenuItemRepository menuItemRepository;
@@ -56,6 +61,13 @@ public class OrderService {
 
     // no @Transactional: managed by TransactionTemplate to keep Redis I/O outside TX
     public OrderResponse placeOrder(Long userId, PlaceOrderRequest request) {
+        if (request.getIdempotencyKey() != null) {
+            Optional<Order> existing = orderRepository.findByIdempotencyKey(request.getIdempotencyKey());
+            if (existing.isPresent()) {
+                return OrderResponse.fromEntity(existing.get());
+            }
+        }
+
         List<CartItemResponse> cartItems = cartService.getCart(userId);
         if (cartItems.isEmpty()) {
             throw new BadRequestException("Cart is empty");
@@ -93,6 +105,7 @@ public class OrderService {
             order.setRestaurant(restaurant);
             order.setStatus(OrderStatus.PLACED);
             order.setDeliveryAddress(request.getDeliveryAddress());
+            order.setIdempotencyKey(request.getIdempotencyKey());
             order.setOrderTime(LocalDateTime.now());
 
             BigDecimal total = BigDecimal.ZERO;
@@ -115,6 +128,7 @@ public class OrderService {
             }
 
             if (user.getBalance().compareTo(total) < 0) {
+                log.warn("Insufficient balance: userId={}, required={}, available={}", userId, total, user.getBalance());
                 throw new BadRequestException("Insufficient balance");
             }
 
@@ -123,6 +137,8 @@ public class OrderService {
 
             order.setTotalAmount(total);
             Order saved = orderRepository.save(order);
+
+            log.info("Order placed: orderId={}, userId={}, total={}", saved.getId(), userId, total);
 
             // fires after TX commit, if DB rolls back, cart stays intact
             eventPublisher.publishEvent(new OrderPlacedEvent(userId));
@@ -212,6 +228,8 @@ public class OrderService {
         OrderStatus oldStatus = order.getStatus();
         order.setStatus(OrderStatus.CANCELLED);
         Order saved = orderRepository.save(order);
+
+        log.info("Order cancelled: orderId={}, userId={}, refund={}", orderId, userId, order.getTotalAmount());
 
         eventPublisher.publishEvent(
                 new OrderStatusEvent(orderId, oldStatus, OrderStatus.CANCELLED, userId));
