@@ -1,159 +1,152 @@
-import { useState, useEffect } from 'react';
-import api from '../api/client';
-import styles from './OwnerDashboard.module.css';
+import { useState, useEffect, FormEvent } from 'react'
+import client from '../api/client'
+import type { RestaurantResponse, MenuItemResponse, OrderResponse } from '../api/types'
+import { STATUS_COLORS, TRANSITIONS } from '../constants/order'
+import styles from './OwnerDashboard.module.css'
  
-const PLATFORM_FEE_RATE = 0.15;
+const PLATFORM_FEE_RATE = 0.15
  
-const TRANSITIONS = {
-  PLACED: ['CONFIRMED', 'CANCELLED'],
-  CONFIRMED: ['PREPARING', 'CANCELLED'],
-  PREPARING: ['READY_FOR_PICKUP'],
-  READY_FOR_PICKUP: ['OUT_FOR_DELIVERY'],
-  OUT_FOR_DELIVERY: ['DELIVERED'],
-  DELIVERED: [],
-  CANCELLED: [],
-};
+interface MenuFormState {
+  name: string
+  description: string
+  price: string
+  available: boolean
+}
  
-const STATUS_COLORS = {
-  PLACED: '#95a5a6',
-  CONFIRMED: '#3498db',
-  PREPARING: '#f39c12',
-  READY_FOR_PICKUP: '#e67e22',
-  OUT_FOR_DELIVERY: '#9b59b6',
-  DELIVERED: '#27ae60',
-  CANCELLED: '#e74c3c',
-};
+const EMPTY_FORM: MenuFormState = { name: '', description: '', price: '', available: true }
  
-function OwnerDashboard() {
-  const [restaurant, setRestaurant] = useState(null);
-  const [orders, setOrders] = useState([]);
-  const [menuItems, setMenuItems] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState('orders');
-  const [selectedStatus, setSelectedStatus] = useState({});
+export default function OwnerDashboard() {
+  const [restaurant, setRestaurant] = useState<RestaurantResponse | null>(null)
+  const [orders, setOrders] = useState<OrderResponse[]>([])
+  const [menuItems, setMenuItems] = useState<MenuItemResponse[]>([])
+  const [loading, setLoading] = useState(true)
+  const [activeTab, setActiveTab] = useState<'orders' | 'menu'>('orders')
+  const [selectedStatus, setSelectedStatus] = useState<Record<number, string>>({})
  
-  // menu form state
-  const [showMenuForm, setShowMenuForm] = useState(false);
-  const [editingItem, setEditingItem] = useState(null);
-  const [menuForm, setMenuForm] = useState({ name: '', description: '', price: '', available: true });
+  const [showMenuForm, setShowMenuForm] = useState(false)
+  const [editingItem, setEditingItem] = useState<MenuItemResponse | null>(null)
+  const [menuForm, setMenuForm] = useState<MenuFormState>(EMPTY_FORM)
  
   useEffect(() => {
-    fetchDashboard();
-  }, []);
+    fetchDashboard()
+  }, [])
  
   const fetchDashboard = async () => {
     try {
-      const restRes = await api.get('/restaurants/mine');
-      setRestaurant(restRes.data);
+      const restRes = await client.get<RestaurantResponse>('/restaurants/mine')
+      setRestaurant(restRes.data)
  
       const [ordersRes, menuRes] = await Promise.all([
-        api.get(`/orders/restaurant/${restRes.data.id}`),
-        api.get(`/menu/restaurant/${restRes.data.id}`)
-      ]);
-      setOrders(ordersRes.data);
-      setMenuItems(menuRes.data);
+        client.get<OrderResponse[]>(`/orders/restaurant/${restRes.data.id}`),
+        client.get<MenuItemResponse[]>(`/menu/restaurant/${restRes.data.id}`),
+      ])
+      setOrders(ordersRes.data)
+      setMenuItems(menuRes.data)
     } catch (err) {
-      console.error('Failed to load dashboard', err);
+      console.error('Failed to load dashboard', err)
     } finally {
-      setLoading(false);
+      setLoading(false)
     }
-  };
+  }
  
-  // earnings computed from delivered orders
-  const deliveredOrders = orders.filter(o => o.status === 'DELIVERED');
-  const grossRevenue = deliveredOrders.reduce((sum, o) => sum + o.totalAmount, 0);
-  const platformFee = grossRevenue * PLATFORM_FEE_RATE;
-  const netEarnings = grossRevenue - platformFee;
+  const deliveredOrders = orders.filter((o) => o.status === 'DELIVERED')
+  const grossRevenue = deliveredOrders.reduce((sum, o) => sum + o.totalAmount, 0)
+  const platformFee = grossRevenue * PLATFORM_FEE_RATE
+  const netEarnings = grossRevenue - platformFee
  
-  const handleUpdateStatus = async (orderId) => {
-    const newStatus = selectedStatus[orderId];
-    if (!newStatus) return;
+  const handleUpdateStatus = async (orderId: number) => {
+    const newStatus = selectedStatus[orderId]
+    if (!newStatus) return
  
     try {
-      await api.put(`/orders/${orderId}/status?status=${newStatus}`);
-      setOrders(prev => prev.map(order =>
-        order.id === orderId ? { ...order, status: newStatus } : order
-      ));
-      setSelectedStatus(prev => ({ ...prev, [orderId]: '' }));
-    } catch (err) {
-      alert(err.response?.data?.message || 'Failed to update status');
+      await client.put(`/orders/${orderId}/status?status=${newStatus}`)
+      setOrders((prev) =>
+        prev.map((order) =>
+          order.id === orderId ? { ...order, status: newStatus } : order,
+        ),
+      )
+      setSelectedStatus((prev) => ({ ...prev, [orderId]: '' }))
+    } catch (err: any) {
+      alert(err.response?.data?.message || 'Failed to update status')
     }
-  };
+  }
  
-  // menu CRUD
   const resetMenuForm = () => {
-    setMenuForm({ name: '', description: '', price: '', available: true });
-    setEditingItem(null);
-    setShowMenuForm(false);
-  };
+    setMenuForm(EMPTY_FORM)
+    setEditingItem(null)
+    setShowMenuForm(false)
+  }
  
-  const handleEditClick = (item) => {
-    setEditingItem(item);
+  const handleEditClick = (item: MenuItemResponse) => {
+    setEditingItem(item)
     setMenuForm({
       name: item.name,
       description: item.description || '',
       price: item.price.toString(),
-      available: item.available
-    });
-    setShowMenuForm(true);
-  };
+      available: item.available,
+    })
+    setShowMenuForm(true)
+  }
  
-  const handleMenuSubmit = async (e) => {
-    e.preventDefault();
+  const handleMenuSubmit = async (e: FormEvent) => {
+    e.preventDefault()
+    if (!restaurant) return
  
     const payload = {
       name: menuForm.name,
       description: menuForm.description,
       price: parseFloat(menuForm.price),
       available: menuForm.available,
-      restaurantId: restaurant.id
-    };
+      restaurantId: restaurant.id,
+    }
  
     try {
       if (editingItem) {
-        const res = await api.put(`/menu/${editingItem.id}`, payload);
-        setMenuItems(prev => prev.map(item =>
-          item.id === editingItem.id ? res.data : item
-        ));
+        const res = await client.put<MenuItemResponse>(`/menu/${editingItem.id}`, payload)
+        setMenuItems((prev) =>
+          prev.map((item) => (item.id === editingItem.id ? res.data : item)),
+        )
       } else {
-        const res = await api.post('/menu', payload);
-        setMenuItems(prev => [...prev, res.data]);
+        const res = await client.post<MenuItemResponse>('/menu', payload)
+        setMenuItems((prev) => [...prev, res.data])
       }
-      resetMenuForm();
-    } catch (err) {
-      alert(err.response?.data?.message || 'Failed to save menu item');
+      resetMenuForm()
+    } catch (err: any) {
+      alert(err.response?.data?.message || 'Failed to save menu item')
     }
-  };
+  }
  
-  const handleDeleteItem = async (itemId) => {
-    if (!window.confirm('Delete this menu item?')) return;
+  const handleDeleteItem = async (itemId: number) => {
+    if (!window.confirm('Delete this menu item?')) return
  
     try {
-      await api.delete(`/menu/${itemId}`);
-      setMenuItems(prev => prev.filter(item => item.id !== itemId));
-    } catch (err) {
-      alert(err.response?.data?.message || 'Failed to delete');
+      await client.delete(`/menu/${itemId}`)
+      setMenuItems((prev) => prev.filter((item) => item.id !== itemId))
+    } catch (err: any) {
+      alert(err.response?.data?.message || 'Failed to delete')
     }
-  };
+  }
  
-  const handleToggleAvailable = async (item) => {
+  const handleToggleAvailable = async (item: MenuItemResponse) => {
+    if (!restaurant) return
+ 
     const payload = {
       name: item.name,
       description: item.description,
       price: item.price,
       available: !item.available,
-      restaurantId: restaurant.id
-    };
+      restaurantId: restaurant.id,
+    }
  
     try {
-      const res = await api.put(`/menu/${item.id}`, payload);
-      setMenuItems(prev => prev.map(m => m.id === item.id ? res.data : m));
-    } catch (err) {
-      alert('Failed to update availability');
+      const res = await client.put<MenuItemResponse>(`/menu/${item.id}`, payload)
+      setMenuItems((prev) => prev.map((m) => (m.id === item.id ? res.data : m)))
+    } catch {
+      alert('Failed to update availability')
     }
-  };
+  }
  
-  if (loading) return <div className={styles.loading}>Loading...</div>;
+  if (loading) return <div className={styles.loading}>Loading...</div>
  
   if (!restaurant) {
     return (
@@ -161,7 +154,7 @@ function OwnerDashboard() {
         <h2>No restaurant found</h2>
         <p>Create a restaurant first to see your dashboard.</p>
       </div>
-    );
+    )
   }
  
   return (
@@ -215,8 +208,8 @@ function OwnerDashboard() {
             <p className={styles.empty}>No orders yet</p>
           ) : (
             <div className={styles.orderList}>
-              {orders.map(order => {
-                const nextStatuses = TRANSITIONS[order.status] || [];
+              {orders.map((order) => {
+                const nextStatuses = TRANSITIONS[order.status] || []
  
                 return (
                   <div key={order.id} className={styles.orderCard}>
@@ -254,13 +247,16 @@ function OwnerDashboard() {
                         <div className={styles.statusControls}>
                           <select
                             value={selectedStatus[order.id] || ''}
-                            onChange={(e) => setSelectedStatus(prev => ({
-                              ...prev, [order.id]: e.target.value
-                            }))}
+                            onChange={(e) =>
+                              setSelectedStatus((prev) => ({
+                                ...prev,
+                                [order.id]: e.target.value,
+                              }))
+                            }
                             className={styles.statusSelect}
                           >
                             <option value="">Change status...</option>
-                            {nextStatuses.map(s => (
+                            {nextStatuses.map((s) => (
                               <option key={s} value={s}>
                                 {s.replace(/_/g, ' ')}
                               </option>
@@ -277,7 +273,7 @@ function OwnerDashboard() {
                       )}
                     </div>
                   </div>
-                );
+                )
               })}
             </div>
           )}
@@ -288,7 +284,7 @@ function OwnerDashboard() {
         <>
           <button
             className={styles.addItemBtn}
-            onClick={() => { resetMenuForm(); setShowMenuForm(true); }}
+            onClick={() => { resetMenuForm(); setShowMenuForm(true) }}
           >
             + Add Menu Item
           </button>
@@ -300,7 +296,7 @@ function OwnerDashboard() {
                 type="text"
                 placeholder="Item name"
                 value={menuForm.name}
-                onChange={(e) => setMenuForm(prev => ({ ...prev, name: e.target.value }))}
+                onChange={(e) => setMenuForm((prev) => ({ ...prev, name: e.target.value }))}
                 className={styles.formInput}
                 required
               />
@@ -308,7 +304,7 @@ function OwnerDashboard() {
                 type="text"
                 placeholder="Description (optional)"
                 value={menuForm.description}
-                onChange={(e) => setMenuForm(prev => ({ ...prev, description: e.target.value }))}
+                onChange={(e) => setMenuForm((prev) => ({ ...prev, description: e.target.value }))}
                 className={styles.formInput}
               />
               <input
@@ -316,7 +312,7 @@ function OwnerDashboard() {
                 step="0.01"
                 placeholder="Price"
                 value={menuForm.price}
-                onChange={(e) => setMenuForm(prev => ({ ...prev, price: e.target.value }))}
+                onChange={(e) => setMenuForm((prev) => ({ ...prev, price: e.target.value }))}
                 className={styles.formInput}
                 required
               />
@@ -332,7 +328,7 @@ function OwnerDashboard() {
           )}
  
           <div className={styles.menuList}>
-            {menuItems.map(item => (
+            {menuItems.map((item) => (
               <div key={item.id} className={`${styles.menuCard} ${!item.available ? styles.unavailable : ''}`}>
                 <div className={styles.menuInfo}>
                   <h3>{item.name}</h3>
@@ -359,7 +355,5 @@ function OwnerDashboard() {
         </>
       )}
     </div>
-  );
+  )
 }
- 
-export default OwnerDashboard;
