@@ -22,8 +22,12 @@ export default function OrderHistory() {
   useEffect(() => {
     if (!user) return
  
+    const token = localStorage.getItem('token')
     const stompClient = new Client({
       webSocketFactory: () => new SockJS(WS_URL),
+      connectHeaders: {
+        Authorization: `Bearer ${token}`,
+      },
       onConnect: () => {
         stompClient.subscribe(`/topic/orders/${user.id}`, (message) => {
           const update: OrderStatusUpdate = JSON.parse(message.body)
