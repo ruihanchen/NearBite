@@ -25,7 +25,7 @@
 }
  
 .listHeader h2 {
-  color: #333;
+  color: var(--color-text);
 }
  
 .filters {
@@ -35,21 +35,21 @@
  
 .searchInput {
   padding: 0.5rem 0.8rem;
-  border: 1px solid #ddd;
-  border-radius: 4px;
+  border: 1px solid var(--color-border-dark);
+  border-radius: var(--radius-sm);
   font-size: 0.9rem;
   width: 200px;
 }
  
 .searchInput:focus {
   outline: none;
-  border-color: #e74c3c;
+  border-color: var(--color-primary);
 }
  
 .filterSelect {
   padding: 0.5rem 0.8rem;
-  border: 1px solid #ddd;
-  border-radius: 4px;
+  border: 1px solid var(--color-border-dark);
+  border-radius: var(--radius-sm);
   font-size: 0.9rem;
   cursor: pointer;
 }
@@ -58,4 +58,32 @@
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
   gap: 1rem;
+}
+ 
+@media (max-width: 768px) {
+  .mapWrapper {
+    height: 250px;
+  }
+ 
+  .listSection {
+    padding: 1rem;
+  }
+ 
+  .listHeader {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.8rem;
+  }
+ 
+  .filters {
+    flex-direction: column;
+  }
+ 
+  .searchInput {
+    width: 100%;
+  }
+ 
+  .cardGrid {
+    grid-template-columns: 1fr;
+  }
 }

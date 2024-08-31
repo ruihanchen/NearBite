@@ -4,13 +4,13 @@
   align-items: center;
   padding: 0.8rem 2rem;
   background: #fff;
-  border-bottom: 1px solid #eee;
+  border-bottom: 1px solid var(--color-border);
 }
  
 .brand {
   font-size: 1.5rem;
   font-weight: 700;
-  color: #e74c3c;
+  color: var(--color-primary);
   text-decoration: none;
 }
  
@@ -21,16 +21,16 @@
 }
  
 .link {
-  color: #333;
+  color: var(--color-text);
   text-decoration: none;
 }
  
 .link:hover {
-  color: #e74c3c;
+  color: var(--color-primary);
 }
  
 .badge {
-  background: #e74c3c;
+  background: var(--color-primary);
   color: #fff;
   font-size: 0.7rem;
   padding: 0.1rem 0.4rem;
@@ -39,20 +39,20 @@
 }
  
 .greeting {
-  color: #666;
+  color: var(--color-text-secondary);
   font-size: 0.9rem;
 }
  
 .logoutBtn {
   background: none;
-  border: 1px solid #ddd;
+  border: 1px solid var(--color-border-input);
   padding: 0.4rem 0.8rem;
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   cursor: pointer;
-  color: #666;
+  color: var(--color-text-secondary);
 }
  
 .logoutBtn:hover {
-  border-color: #e74c3c;
-  color: #e74c3c;
+  border-color: var(--color-primary);
+  color: var(--color-primary);
 }

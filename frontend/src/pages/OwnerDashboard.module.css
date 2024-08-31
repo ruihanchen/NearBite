@@ -7,7 +7,7 @@
 .loading {
   text-align: center;
   padding: 3rem;
-  color: #666;
+  color: var(--color-text-secondary);
 }
  
 .header {
@@ -15,17 +15,17 @@
 }
  
 .header h1 {
-  color: #333;
+  color: var(--color-text);
   margin-bottom: 0.3rem;
 }
  
 .cuisine {
   display: inline-block;
-  background: #f0f0f0;
+  background: var(--color-bg-tag);
   padding: 0.2rem 0.6rem;
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   font-size: 0.85rem;
-  color: #666;
+  color: var(--color-text-secondary);
 }
  
 /* earnings */
@@ -33,7 +33,7 @@
 .earningsCard {
   background: #f8f9fa;
   border: 1px solid #e9ecef;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   padding: 1rem 1.2rem;
   margin-bottom: 1.5rem;
 }
@@ -51,26 +51,26 @@
  
 .earningLabel {
   font-size: 0.75rem;
-  color: #999;
+  color: var(--color-text-muted);
   margin-bottom: 0.3rem;
 }
  
 .earningValue {
   font-size: 1.1rem;
   font-weight: 600;
-  color: #333;
+  color: var(--color-text);
 }
  
 .earningValueFee {
   font-size: 1.1rem;
   font-weight: 600;
-  color: #e74c3c;
+  color: var(--color-primary);
 }
  
 .earningValueNet {
   font-size: 1.1rem;
   font-weight: 700;
-  color: #27ae60;
+  color: var(--color-success);
 }
  
 /* tabs */
@@ -79,7 +79,7 @@
   display: flex;
   gap: 0;
   margin-bottom: 1.5rem;
-  border-bottom: 2px solid #eee;
+  border-bottom: 2px solid var(--color-border);
 }
  
 .tab {
@@ -88,21 +88,21 @@
   border: none;
   font-size: 0.95rem;
   cursor: pointer;
-  color: #999;
+  color: var(--color-text-muted);
   border-bottom: 2px solid transparent;
   margin-bottom: -2px;
 }
  
 .tabActive {
-  color: #e74c3c;
-  border-bottom-color: #e74c3c;
+  color: var(--color-primary);
+  border-bottom-color: var(--color-primary);
   font-weight: 600;
 }
  
 /* orders */
  
 .empty {
-  color: #999;
+  color: var(--color-text-muted);
   padding: 2rem 0;
 }
  
@@ -113,8 +113,8 @@
 }
  
 .orderCard {
-  border: 1px solid #eee;
-  border-radius: 8px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
   padding: 1.2rem;
 }
  
@@ -126,26 +126,26 @@
 }
  
 .orderHeader h3 {
-  color: #333;
+  color: var(--color-text);
   margin-bottom: 0.2rem;
 }
  
 .orderTime {
-  color: #999;
+  color: var(--color-text-muted);
   font-size: 0.8rem;
 }
  
 .status {
   color: #fff;
   padding: 0.2rem 0.6rem;
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   font-size: 0.8rem;
   font-weight: 600;
 }
  
 .items {
-  border-top: 1px solid #f0f0f0;
-  border-bottom: 1px solid #f0f0f0;
+  border-top: 1px solid var(--color-border);
+  border-bottom: 1px solid var(--color-border);
   padding: 0.6rem 0;
   margin-bottom: 0.6rem;
 }
@@ -154,7 +154,7 @@
   display: flex;
   justify-content: space-between;
   padding: 0.2rem 0;
-  color: #666;
+  color: var(--color-text-secondary);
   font-size: 0.9rem;
 }
  
@@ -165,14 +165,14 @@
 }
  
 .address {
-  color: #999;
+  color: var(--color-text-muted);
   font-size: 0.85rem;
   margin-right: 1rem;
 }
  
 .total {
   font-weight: 600;
-  color: #333;
+  color: var(--color-text);
 }
  
 .statusControls {
@@ -183,27 +183,27 @@
  
 .statusSelect {
   padding: 0.3rem 0.5rem;
-  border: 1px solid #ddd;
-  border-radius: 4px;
+  border: 1px solid var(--color-border-dark);
+  border-radius: var(--radius-sm);
   font-size: 0.85rem;
 }
  
 .updateBtn {
   padding: 0.3rem 0.8rem;
-  background: #3498db;
+  background: var(--color-info);
   color: #fff;
   border: none;
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   font-size: 0.85rem;
   cursor: pointer;
 }
  
 .updateBtn:hover {
-  background: #2980b9;
+  background: var(--color-info-hover);
 }
  
 .updateBtn:disabled {
-  background: #ccc;
+  background: var(--color-border-input);
   cursor: not-allowed;
 }
  
@@ -211,42 +211,42 @@
  
 .addItemBtn {
   padding: 0.5rem 1rem;
-  background: #27ae60;
+  background: var(--color-success);
   color: #fff;
   border: none;
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   cursor: pointer;
   margin-bottom: 1rem;
 }
  
 .addItemBtn:hover {
-  background: #219a52;
+  background: var(--color-success-hover);
 }
  
 .menuForm {
-  background: #f9f9f9;
+  background: var(--color-bg-surface);
   padding: 1rem;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   margin-bottom: 1.5rem;
 }
  
 .menuForm h3 {
-  color: #333;
+  color: var(--color-text);
   margin-bottom: 0.8rem;
 }
  
 .formInput {
   width: 100%;
   padding: 0.6rem;
-  border: 1px solid #ddd;
-  border-radius: 4px;
+  border: 1px solid var(--color-border-dark);
+  border-radius: var(--radius-sm);
   font-size: 0.9rem;
   margin-bottom: 0.5rem;
 }
  
 .formInput:focus {
   outline: none;
-  border-color: #e74c3c;
+  border-color: var(--color-primary);
 }
  
 .formActions {
@@ -257,24 +257,24 @@
  
 .saveBtn {
   padding: 0.4rem 1rem;
-  background: #e74c3c;
+  background: var(--color-primary);
   color: #fff;
   border: none;
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   cursor: pointer;
 }
  
 .saveBtn:hover {
-  background: #c0392b;
+  background: var(--color-primary-hover);
 }
  
 .cancelBtn {
   padding: 0.4rem 1rem;
   background: none;
-  border: 1px solid #ddd;
-  border-radius: 4px;
+  border: 1px solid var(--color-border-dark);
+  border-radius: var(--radius-sm);
   cursor: pointer;
-  color: #666;
+  color: var(--color-text-secondary);
 }
  
 .menuList {
@@ -288,8 +288,8 @@
   justify-content: space-between;
   align-items: center;
   padding: 1rem;
-  border: 1px solid #eee;
-  border-radius: 8px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
 }
  
 .unavailable {
@@ -297,19 +297,19 @@
 }
  
 .menuInfo h3 {
-  color: #333;
+  color: var(--color-text);
   margin-bottom: 0.2rem;
 }
  
 .menuInfo p {
-  color: #888;
+  color: var(--color-text-secondary);
   font-size: 0.85rem;
   margin-bottom: 0.2rem;
 }
  
 .price {
   font-weight: 600;
-  color: #333;
+  color: var(--color-text);
 }
  
 .menuActions {
@@ -321,47 +321,47 @@
 .availToggle {
   padding: 0.2rem 0.5rem;
   border: none;
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   font-size: 0.75rem;
   cursor: pointer;
 }
  
 .toggleOn {
   background: #d4edda;
-  color: #27ae60;
+  color: var(--color-success);
 }
  
 .toggleOff {
   background: #fde8e8;
-  color: #e74c3c;
+  color: var(--color-primary);
 }
  
 .editBtn {
   padding: 0.2rem 0.5rem;
   background: none;
-  border: 1px solid #3498db;
-  color: #3498db;
-  border-radius: 4px;
+  border: 1px solid var(--color-info);
+  color: var(--color-info);
+  border-radius: var(--radius-sm);
   font-size: 0.8rem;
   cursor: pointer;
 }
  
 .editBtn:hover {
-  background: #3498db;
+  background: var(--color-info);
   color: #fff;
 }
  
 .deleteBtn {
   padding: 0.2rem 0.5rem;
   background: none;
-  border: 1px solid #e74c3c;
-  color: #e74c3c;
-  border-radius: 4px;
+  border: 1px solid var(--color-primary);
+  color: var(--color-primary);
+  border-radius: var(--radius-sm);
   font-size: 0.8rem;
   cursor: pointer;
 }
  
 .deleteBtn:hover {
-  background: #e74c3c;
+  background: var(--color-primary);
   color: #fff;
 }

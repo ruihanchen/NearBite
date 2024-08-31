@@ -5,18 +5,18 @@
 }
  
 .container h2 {
-  color: #333;
+  color: var(--color-text);
   margin-bottom: 1.5rem;
 }
  
 .loading {
   text-align: center;
   padding: 3rem;
-  color: #666;
+  color: var(--color-text-secondary);
 }
  
 .empty {
-  color: #999;
+  color: var(--color-text-muted);
   padding: 2rem 0;
 }
  

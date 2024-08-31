@@ -3,13 +3,13 @@
   justify-content: center;
   align-items: center;
   min-height: calc(100vh - 60px);
-  background: #f5f5f5;
+  background: var(--color-bg-muted);
 }
  
 .card {
   background: #fff;
   padding: 2rem;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
   width: 100%;
   max-width: 400px;
@@ -17,44 +17,44 @@
  
 .card h2 {
   margin-bottom: 1.5rem;
-  color: #333;
+  color: var(--color-text);
 }
  
 .input {
   width: 100%;
   padding: 0.7rem;
   margin-bottom: 0.8rem;
-  border: 1px solid #ddd;
-  border-radius: 4px;
+  border: 1px solid var(--color-border-dark);
+  border-radius: var(--radius-sm);
   font-size: 0.95rem;
 }
  
 .input:focus {
   outline: none;
-  border-color: #e74c3c;
+  border-color: var(--color-primary);
 }
  
 .submitBtn {
   width: 100%;
   padding: 0.7rem;
-  background: #e74c3c;
+  background: var(--color-primary);
   color: #fff;
   border: none;
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   font-size: 1rem;
   cursor: pointer;
   margin-top: 0.5rem;
 }
  
 .submitBtn:hover {
-  background: #c0392b;
+  background: var(--color-primary-hover);
 }
  
 .error {
-  background: #ffe0e0;
-  color: #c0392b;
+  background: var(--color-error-bg);
+  color: var(--color-primary-hover);
   padding: 0.5rem;
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   margin-bottom: 1rem;
   font-size: 0.9rem;
 }
@@ -62,12 +62,12 @@
 .toggle {
   margin-top: 1rem;
   text-align: center;
-  color: #666;
+  color: var(--color-text-secondary);
   font-size: 0.9rem;
 }
  
 .toggle span {
-  color: #e74c3c;
+  color: var(--color-primary);
   cursor: pointer;
   font-weight: 600;
 }
