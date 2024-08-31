@@ -6,6 +6,7 @@ import { STATUS_COLORS } from '../constants/order'
 import SockJS from 'sockjs-client'
 import { Client } from '@stomp/stompjs'
 import styles from './OrderHistory.module.css'
+import Spinner from '../components/Spinner'
  
 const WS_URL = (import.meta.env.VITE_API_URL || 'http://localhost:8080/api').replace('/api', '/ws')
  
@@ -77,7 +78,7 @@ export default function OrderHistory() {
     }
   }
  
-  if (loading) return <div className={styles.loading}>Loading...</div>
+  if (loading) return <Spinner />
  
   return (
     <div className={styles.container}>

@@ -7,6 +7,7 @@ import { useAuth } from '../context/AuthContext'
 import client from '../api/client'
 import type { RestaurantResponse } from '../api/types'
 import RestaurantCard from '../components/RestaurantCard'
+import Spinner from '../components/Spinner'
 import styles from './Home.module.css'
  
 import markerIcon2x from 'leaflet/dist/images/marker-icon-2x.png'
@@ -139,7 +140,7 @@ export default function Home() {
         </div>
  
         {loading ? (
-          <p>Loading...</p>
+          <Spinner />
         ) : filtered.length === 0 ? (
           <p>No restaurants found</p>
         ) : (

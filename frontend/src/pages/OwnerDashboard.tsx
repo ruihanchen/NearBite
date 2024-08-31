@@ -3,6 +3,7 @@ import client from '../api/client'
 import type { RestaurantResponse, MenuItemResponse, OrderResponse } from '../api/types'
 import { STATUS_COLORS, TRANSITIONS } from '../constants/order'
 import styles from './OwnerDashboard.module.css'
+import Spinner from '../components/Spinner'
  
 const PLATFORM_FEE_RATE = 0.15
  
@@ -146,7 +147,7 @@ export default function OwnerDashboard() {
     }
   }
  
-  if (loading) return <div className={styles.loading}>Loading...</div>
+  if (loading) return <Spinner />
  
   if (!restaurant) {
     return (

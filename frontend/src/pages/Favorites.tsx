@@ -3,6 +3,7 @@ import client from '../api/client'
 import type { RestaurantResponse } from '../api/types'
 import RestaurantCard from '../components/RestaurantCard'
 import styles from './Favorites.module.css'
+import Spinner from '../components/Spinner'
  
 const DEFAULT_CENTER: [number, number] = [37.8755, -122.2588]
 const DEFAULT_RADIUS = 5
@@ -50,7 +51,7 @@ export default function Favorites() {
     }
   }
  
-  if (loading) return <div className={styles.loading}>Loading...</div>
+  if (loading) return <Spinner />
  
   return (
     <div className={styles.container}>

@@ -5,6 +5,7 @@ import { useCart } from '../context/CartContext'
 import client from '../api/client'
 import type { RestaurantResponse, MenuItemResponse, ReviewResponse } from '../api/types'
 import styles from './RestaurantDetail.module.css'
+import Spinner from '../components/Spinner'
  
 const DEFAULT_CENTER: [number, number] = [37.8755, -122.2588]
  
@@ -122,7 +123,7 @@ export default function RestaurantDetail() {
     }
   }
  
-  if (loading) return <div className={styles.loading}>Loading...</div>
+  if (loading) return <Spinner />
   if (!restaurant) return <div className={styles.loading}>Restaurant not found</div>
  
   const distance = haversine(
