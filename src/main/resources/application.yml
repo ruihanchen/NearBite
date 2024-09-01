@@ -7,10 +7,6 @@ spring:
     hibernate:
       ddl-auto: validate
     open-in-view: false
-    show-sql: true
-    properties:
-      hibernate:
-        format_sql: true
   flyway:
     baseline-on-migrate: true
     baseline-version: 0
@@ -18,6 +14,19 @@ spring:
     redis:
       host: ${REDIS_HOST:localhost}
       port: ${REDIS_PORT:6379}
+  lifecycle:
+    timeout-per-shutdown-phase: 30s
+  transaction:
+    default-timeout: 10s
+
+server:
+  shutdown: graceful
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
 
 jwt:
   secret: ${JWT_SECRET:nearbite-dev-secret-key-change-me-in-production}
