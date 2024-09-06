@@ -9,10 +9,34 @@
   margin-bottom: 1.5rem;
 }
  
-.loading, .empty {
+.empty {
   text-align: center;
-  padding: 3rem;
-  color: var(--color-text-secondary);
+  padding: 3rem 1rem;
+}
+ 
+.emptyIcon {
+  font-size: 3rem;
+  margin-bottom: 0.8rem;
+}
+ 
+.empty p {
+  color: var(--color-text-muted);
+  margin-bottom: 1.5rem;
+}
+ 
+.browseBtn {
+  display: inline-block;
+  padding: 0.6rem 1.5rem;
+  background: var(--color-primary);
+  color: #fff;
+  border-radius: var(--radius-sm);
+  text-decoration: none;
+  font-weight: 600;
+  transition: background 0.2s;
+}
+ 
+.browseBtn:hover {
+  background: var(--color-primary-hover);
 }
  
 .orderList {
@@ -25,6 +49,11 @@
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
   padding: 1.2rem;
+  transition: border-color 0.2s;
+}
+ 
+.orderCard:hover {
+  border-color: var(--color-border-input);
 }
  
 .orderHeader {
@@ -67,6 +96,7 @@
   border-radius: var(--radius-sm);
   font-size: 0.8rem;
   cursor: pointer;
+  transition: all 0.2s;
 }
  
 .cancelBtn:hover {
@@ -75,8 +105,8 @@
 }
  
 .items {
-  border-top: 1px solid var(--color-border);
-  border-bottom: 1px solid var(--color-border);
+  border-top: 1px solid var(--color-border-light);
+  border-bottom: 1px solid var(--color-border-light);
   padding: 0.6rem 0;
   margin-bottom: 0.6rem;
 }

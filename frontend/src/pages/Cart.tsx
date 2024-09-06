@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, Link } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { useCart } from '../context/CartContext'
 import client from '../api/client'
@@ -92,8 +92,10 @@ export default function Cart() {
     if (cartItems.length === 0) {
         return (
             <div className={styles.empty}>
+                <div className={styles.emptyIcon}>🛒</div>
                 <h2>Your cart is empty</h2>
                 <p>Browse restaurants and add some food!</p>
+                <Link to="/" className={styles.browseBtn}>Browse Restaurants</Link>
             </div>
         )
     }

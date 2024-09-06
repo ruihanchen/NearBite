@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import { Link } from 'react-router-dom'
 import client from '../api/client'
 import type { RestaurantResponse } from '../api/types'
 import RestaurantCard from '../components/RestaurantCard'
@@ -58,7 +59,11 @@ export default function Favorites() {
       <h2>My Favorites</h2>
  
       {restaurants.length === 0 ? (
-        <p className={styles.empty}>No favorites yet. Browse restaurants and tap the heart to save them!</p>
+        <div className={styles.empty}>
+          <div className={styles.emptyIcon}>♡</div>
+          <p>No favorites yet. Tap the heart on any restaurant to save it here!</p>
+          <Link to="/" className={styles.browseBtn}>Browse Restaurants</Link>
+        </div>
       ) : (
         <div className={styles.cardGrid}>
           {restaurants.map((r) => (

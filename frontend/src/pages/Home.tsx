@@ -93,6 +93,11 @@ export default function Home() {
  
   return (
     <div className={styles.home}>
+      <div className={styles.hero}>
+        <h1>🍔 NearBite</h1>
+        <p>Discover great food nearby</p>
+      </div>
+ 
       <div className={styles.mapWrapper}>
         <MapContainer center={DEFAULT_CENTER} zoom={14} className={styles.map}>
           <TileLayer
@@ -142,7 +147,7 @@ export default function Home() {
         {loading ? (
           <Spinner />
         ) : filtered.length === 0 ? (
-          <p>No restaurants found</p>
+          <p className={styles.noResults}>No restaurants found matching your search</p>
         ) : (
           <div className={styles.cardGrid}>
             {filtered.map((r) => (

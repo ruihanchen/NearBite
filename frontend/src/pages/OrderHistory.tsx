@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react'
+import { Link } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import client from '../api/client'
 import type { OrderResponse, OrderStatusUpdate } from '../api/types'
@@ -85,7 +86,11 @@ export default function OrderHistory() {
       <h2>My Orders</h2>
  
       {orders.length === 0 ? (
-        <p className={styles.empty}>No orders yet</p>
+        <div className={styles.empty}>
+          <div className={styles.emptyIcon}>📋</div>
+          <p>No orders yet</p>
+          <Link to="/" className={styles.browseBtn}>Order Something</Link>
+        </div>
       ) : (
         <div className={styles.orderList}>
           {orders.map((order) => (
