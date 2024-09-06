@@ -23,10 +23,18 @@
 .link {
   color: var(--color-text);
   text-decoration: none;
+  padding-bottom: 2px;
+  border-bottom: 2px solid transparent;
+  transition: color 0.2s, border-color 0.2s;
 }
  
 .link:hover {
   color: var(--color-primary);
+}
+ 
+.active {
+  color: var(--color-primary);
+  border-bottom-color: var(--color-primary);
 }
  
 .badge {
@@ -50,6 +58,7 @@
   border-radius: var(--radius-sm);
   cursor: pointer;
   color: var(--color-text-secondary);
+  transition: all 0.2s;
 }
  
 .logoutBtn:hover {

@@ -4,6 +4,7 @@ import { CartProvider } from './context/CartContext'
 import ErrorBoundary from './components/ErrorBoundary'
 import ProtectedRoute from './components/ProtectedRoute'
 import Navbar from './components/Navbar'
+import Footer from './components/Footer'
 import Home from './pages/Home'
 import Login from './pages/Login'
 import RestaurantDetail from './pages/RestaurantDetail'
@@ -38,6 +39,7 @@ function App() {
                   <ProtectedRoute><Favorites /></ProtectedRoute>
                 } />
               </Routes>
+              <Footer />
             </div>
           </ErrorBoundary>
         </CartProvider>
