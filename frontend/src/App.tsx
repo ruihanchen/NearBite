@@ -12,6 +12,7 @@ import Cart from './pages/Cart'
 import OrderHistory from './pages/OrderHistory'
 import OwnerDashboard from './pages/OwnerDashboard'
 import Favorites from './pages/Favorites'
+import NotFound from './pages/NotFound'
 import './App.css'
  
 function App() {
@@ -38,6 +39,7 @@ function App() {
                 <Route path="/favorites" element={
                   <ProtectedRoute><Favorites /></ProtectedRoute>
                 } />
+                <Route path="*" element={<NotFound />} />
               </Routes>
               <Footer />
             </div>
