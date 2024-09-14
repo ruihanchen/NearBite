@@ -27,30 +27,30 @@ public class CartController {
     }
 
     @PostMapping("/add")
-    public ResponseEntity<String> addToCart(@AuthenticationPrincipal UserPrincipal currentUser,
-                                            @Valid @RequestBody AddToCartRequest request) {
+    public ResponseEntity<Void> addToCart(@AuthenticationPrincipal UserPrincipal currentUser,
+                                          @Valid @RequestBody AddToCartRequest request) {
         cartService.addToCart(currentUser.getId(), request);
-        return ResponseEntity.ok("Item added to cart");
+        return ResponseEntity.noContent().build();
     }
 
     @PutMapping("/update/{menuItemId}")
-    public ResponseEntity<String> updateQuantity(@AuthenticationPrincipal UserPrincipal currentUser,
-                                                 @PathVariable Long menuItemId,
-                                                 @RequestParam int quantity) {
+    public ResponseEntity<Void> updateQuantity(@AuthenticationPrincipal UserPrincipal currentUser,
+                                               @PathVariable Long menuItemId,
+                                               @RequestParam int quantity) {
         cartService.updateQuantity(currentUser.getId(), menuItemId, quantity);
-        return ResponseEntity.ok("Cart updated");
+        return ResponseEntity.noContent().build();
     }
 
     @DeleteMapping("/remove/{menuItemId}")
-    public ResponseEntity<String> removeFromCart(@AuthenticationPrincipal UserPrincipal currentUser,
-                                                 @PathVariable Long menuItemId) {
+    public ResponseEntity<Void> removeFromCart(@AuthenticationPrincipal UserPrincipal currentUser,
+                                               @PathVariable Long menuItemId) {
         cartService.removeFromCart(currentUser.getId(), menuItemId);
-        return ResponseEntity.ok("Item removed from cart");
+        return ResponseEntity.noContent().build();
     }
 
     @DeleteMapping("/clear")
-    public ResponseEntity<String> clearCart(@AuthenticationPrincipal UserPrincipal currentUser) {
+    public ResponseEntity<Void> clearCart(@AuthenticationPrincipal UserPrincipal currentUser) {
         cartService.clearCart(currentUser.getId());
-        return ResponseEntity.ok("Cart cleared");
+        return ResponseEntity.noContent().build();
     }
 }

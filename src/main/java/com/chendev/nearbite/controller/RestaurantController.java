@@ -8,11 +8,15 @@ import com.chendev.nearbite.service.RestaurantService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.DecimalMax;
+import jakarta.validation.constraints.DecimalMin;
 import java.util.List;
 
+@Validated
 @RestController
 @RequestMapping("/api/restaurants")
 public class RestaurantController {
@@ -31,9 +35,9 @@ public class RestaurantController {
 
     @GetMapping("/nearby")
     public ResponseEntity<List<RestaurantResponse>> getNearbyRestaurants(
-            @RequestParam double lat,
-            @RequestParam double lng,
-            @RequestParam(defaultValue = "5") double radius) {
+            @RequestParam @DecimalMin("-90.0") @DecimalMax("90.0") double lat,
+            @RequestParam @DecimalMin("-180.0") @DecimalMax("180.0") double lng,
+            @RequestParam(defaultValue = "5") @DecimalMin("0.1") @DecimalMax("50.0") double radius) {
         return ResponseEntity.ok(restaurantService.findNearby(lat, lng, radius));
     }
 
