@@ -22,6 +22,10 @@ spring:
 server:
   shutdown: graceful
 
+logging:
+  pattern:
+    console: "%d{HH:mm:ss} [%X{requestId:-}] %-5level %logger{30} - %msg%n"
+
 management:
   endpoints:
     web:

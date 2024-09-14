@@ -12,6 +12,8 @@ import com.chendev.nearbite.repository.RestaurantRepository;
 import com.chendev.nearbite.repository.UserRepository;
 import com.chendev.nearbite.security.JwtTokenProvider;
 import com.chendev.nearbite.security.UserPrincipal;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
@@ -24,6 +26,8 @@ import java.util.Set;
 
 @Service
 public class UserService {
+
+    private static final Logger log = LoggerFactory.getLogger(UserService.class);
 
     private static final BigDecimal WELCOME_BONUS = new BigDecimal("100.00");
     private static final BigDecimal MAX_BALANCE = new BigDecimal("1000.00");
@@ -59,6 +63,7 @@ public class UserService {
         user.setBalance(WELCOME_BONUS);
         User saved = userRepository.save(user);
 
+        log.info("User registered: userId={}, email={}", saved.getId(), email);
         return new RegisterResponse(saved.getId(), saved.getEmail(), saved.getRole().name());
     }
 
@@ -70,6 +75,7 @@ public class UserService {
         String token = tokenProvider.generateToken(authentication);
         UserPrincipal principal = (UserPrincipal) authentication.getPrincipal();
 
+        log.info("Login: userId={}", principal.getId());
         return new LoginResponse(token, principal.getId(), principal.getUsername(), principal.getRole());
     }
 
@@ -93,6 +99,8 @@ public class UserService {
 
         user.setBalance(newBalance);
         userRepository.save(user);
+
+        log.info("Top-up: userId={}, amount={}, newBalance={}", userId, amount, newBalance);
         return new BalanceResponse(newBalance);
     }
 
