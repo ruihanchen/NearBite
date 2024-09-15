@@ -2,7 +2,6 @@ package com.chendev.nearbite.security;
 
 import io.jsonwebtoken.*;
 import io.jsonwebtoken.security.Keys;
-import jakarta.annotation.PostConstruct;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -19,24 +18,20 @@ public class JwtTokenProvider {
     private static final Logger log = LoggerFactory.getLogger(JwtTokenProvider.class);
     private static final String DEV_SECRET = "nearbite-dev-secret-key-change-me-in-production";
 
-    @Value("${jwt.secret}")
-    private String secret;
+    private final SecretKey signingKey;
+    private final long expiration;
 
-    @Value("${jwt.expiration}")
-    private long expiration;
-
-    @PostConstruct
-    void validateSecret() {
-        if (secret.getBytes(StandardCharsets.UTF_8).length < 32) {
+    public JwtTokenProvider(@Value("${jwt.secret}") String secret,
+                            @Value("${jwt.expiration}") long expiration) {
+        byte[] keyBytes = secret.getBytes(StandardCharsets.UTF_8);
+        if (keyBytes.length < 32) {
             throw new IllegalStateException("JWT secret must be at least 32 bytes for HMAC-SHA256");
         }
         if (DEV_SECRET.equals(secret)) {
             log.warn("Using default dev JWT secret — do NOT use in production");
         }
-    }
-
-    private SecretKey getSigningKey() {
-        return Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
+        this.signingKey = Keys.hmacShaKeyFor(keyBytes);
+        this.expiration = expiration;
     }
 
     // jjwt 0.12 dropped the old setSubject/setSigningKey API
@@ -52,7 +47,7 @@ public class JwtTokenProvider {
                 .claim("role", principal.getRole())
                 .issuedAt(now)
                 .expiration(expiryDate)
-                .signWith(getSigningKey())
+                .signWith(signingKey)
                 .compact();
     }
 
@@ -60,7 +55,7 @@ public class JwtTokenProvider {
     public UserPrincipal parseToken(String token) {
         try {
             Claims claims = Jwts.parser()
-                    .verifyWith(getSigningKey())
+                    .verifyWith(signingKey)
                     .build()
                     .parseSignedClaims(token)
                     .getPayload();
@@ -77,7 +72,7 @@ public class JwtTokenProvider {
 
     public Date getExpiration(String token) {
         return Jwts.parser()
-                .verifyWith(getSigningKey())
+                .verifyWith(signingKey)
                 .build()
                 .parseSignedClaims(token)
                 .getPayload()
