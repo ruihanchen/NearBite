@@ -9,7 +9,7 @@ import { Client } from '@stomp/stompjs'
 import styles from './OrderHistory.module.css'
 import Spinner from '../components/Spinner'
  
-const WS_URL = (import.meta.env.VITE_API_URL || 'http://localhost:8080/api').replace('/api', '/ws')
+const WS_URL = import.meta.env.VITE_WS_URL || 'http://localhost:8080/ws'
  
 export default function OrderHistory() {
   const { user } = useAuth()
