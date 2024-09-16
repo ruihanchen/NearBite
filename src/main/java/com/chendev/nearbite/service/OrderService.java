@@ -22,6 +22,7 @@ import com.chendev.nearbite.repository.UserRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -73,78 +74,92 @@ public class OrderService {
             throw new BadRequestException("Cart is empty");
         }
 
-        return transactionTemplate.execute(status -> {
-            User user = userRepository.findById(userId)
-                    .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+        try {
+            return transactionTemplate.execute(status -> {
+                User user = userRepository.findById(userId)
+                        .orElseThrow(() -> new ResourceNotFoundException("User not found"));
 
-            // batch load all menu items instead of one-by-one
-            List<Long> menuItemIds = cartItems.stream()
-                    .map(CartItemResponse::menuItemId)
-                    .toList();
-            Map<Long, MenuItem> menuItemMap = menuItemRepository.findAllById(menuItemIds)
-                    .stream()
-                    .collect(Collectors.toMap(MenuItem::getId, item -> item));
+                // batch load all menu items instead of one-by-one
+                List<Long> menuItemIds = cartItems.stream()
+                        .map(CartItemResponse::menuItemId)
+                        .toList();
+                Map<Long, MenuItem> menuItemMap = menuItemRepository.findAllById(menuItemIds)
+                        .stream()
+                        .collect(Collectors.toMap(MenuItem::getId, item -> item));
 
-            if (menuItemMap.size() != menuItemIds.size()) {
-                throw new ResourceNotFoundException("One or more menu items not found");
-            }
-
-            // don't trust the cart layer, verify all items are from the same restaurant
-            long restaurantCount = menuItemMap.values().stream()
-                    .map(item -> item.getRestaurant().getId())
-                    .distinct()
-                    .count();
-            if (restaurantCount != 1) {
-                throw new BadRequestException("Can only order from one restaurant at a time");
-            }
-
-            Restaurant restaurant = menuItemMap.values().iterator().next().getRestaurant();
-
-            Order order = new Order();
-            order.setUser(user);
-            order.setRestaurant(restaurant);
-            order.setStatus(OrderStatus.PLACED);
-            order.setDeliveryAddress(request.getDeliveryAddress());
-            order.setIdempotencyKey(request.getIdempotencyKey());
-            order.setOrderTime(LocalDateTime.now());
-
-            BigDecimal total = BigDecimal.ZERO;
-            for (CartItemResponse cartItem : cartItems) {
-                MenuItem menuItem = menuItemMap.get(cartItem.menuItemId());
-
-                if (!menuItem.isAvailable()) {
-                    throw new BadRequestException(menuItem.getName() + " is no longer available");
+                if (menuItemMap.size() != menuItemIds.size()) {
+                    throw new ResourceNotFoundException("One or more menu items not found");
                 }
 
-                OrderItem orderItem = new OrderItem();
-                orderItem.setOrder(order);
-                orderItem.setMenuItem(menuItem);
-                orderItem.setQuantity(cartItem.quantity());
-                // lock in current price, order total shouldn't change if menu updates later
-                orderItem.setPrice(menuItem.getPrice());
+                // don't trust the cart layer, verify all items are from the same restaurant
+                long restaurantCount = menuItemMap.values().stream()
+                        .map(item -> item.getRestaurant().getId())
+                        .distinct()
+                        .count();
+                if (restaurantCount != 1) {
+                    throw new BadRequestException("Can only order from one restaurant at a time");
+                }
 
-                order.getItems().add(orderItem);
-                total = total.add(menuItem.getPrice().multiply(BigDecimal.valueOf(cartItem.quantity())));
+                Restaurant restaurant = menuItemMap.values().iterator().next().getRestaurant();
+
+                Order order = new Order();
+                order.setUser(user);
+                order.setRestaurant(restaurant);
+                order.setStatus(OrderStatus.PLACED);
+                order.setDeliveryAddress(request.getDeliveryAddress());
+                order.setIdempotencyKey(request.getIdempotencyKey());
+                order.setOrderTime(LocalDateTime.now());
+
+                BigDecimal total = BigDecimal.ZERO;
+                for (CartItemResponse cartItem : cartItems) {
+                    MenuItem menuItem = menuItemMap.get(cartItem.menuItemId());
+
+                    if (!menuItem.isAvailable()) {
+                        throw new BadRequestException(menuItem.getName() + " is no longer available");
+                    }
+
+                    OrderItem orderItem = new OrderItem();
+                    orderItem.setOrder(order);
+                    orderItem.setMenuItem(menuItem);
+                    orderItem.setQuantity(cartItem.quantity());
+                    // lock in current price, order total shouldn't change if menu updates later
+                    orderItem.setPrice(menuItem.getPrice());
+
+                    order.getItems().add(orderItem);
+                    total = total.add(menuItem.getPrice().multiply(BigDecimal.valueOf(cartItem.quantity())));
+                }
+
+                if (user.getBalance().compareTo(total) < 0) {
+                    log.warn("Insufficient balance: userId={}, required={}, available={}", userId, total, user.getBalance());
+                    throw new BadRequestException("Insufficient balance");
+                }
+
+                user.setBalance(user.getBalance().subtract(total));
+                userRepository.save(user);
+
+                order.setTotalAmount(total);
+                Order saved = orderRepository.save(order);
+
+                log.info("Order placed: orderId={}, userId={}, total={}", saved.getId(), userId, total);
+
+                // fires after TX commit, if DB rolls back, cart stays intact
+                eventPublisher.publishEvent(new OrderPlacedEvent(userId));
+
+                return OrderResponse.fromEntity(saved);
+            });
+        } catch (DataIntegrityViolationException ex) {
+            // race: two requests with same idempotency key, both passed the early check,
+            // loser's TX rolled back on UNIQUE constraint, query back the winner's order
+            if (request.getIdempotencyKey() != null) {
+                return orderRepository.findByIdempotencyKey(request.getIdempotencyKey())
+                        .map(existing -> {
+                            log.info("Idempotency race recovered: key={}, orderId={}", request.getIdempotencyKey(), existing.getId());
+                            return OrderResponse.fromEntity(existing);
+                        })
+                        .orElseThrow(() -> ex); // DIV wasn't from idempotency key, re-throw
             }
-
-            if (user.getBalance().compareTo(total) < 0) {
-                log.warn("Insufficient balance: userId={}, required={}, available={}", userId, total, user.getBalance());
-                throw new BadRequestException("Insufficient balance");
-            }
-
-            user.setBalance(user.getBalance().subtract(total));
-            userRepository.save(user);
-
-            order.setTotalAmount(total);
-            Order saved = orderRepository.save(order);
-
-            log.info("Order placed: orderId={}, userId={}, total={}", saved.getId(), userId, total);
-
-            // fires after TX commit, if DB rolls back, cart stays intact
-            eventPublisher.publishEvent(new OrderPlacedEvent(userId));
-
-            return OrderResponse.fromEntity(saved);
-        });
+            throw ex;
+        }
     }
 
     @Transactional(readOnly = true)
