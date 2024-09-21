@@ -53,6 +53,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/menu/**").hasRole("OWNER")
                         .requestMatchers(HttpMethod.PUT, "/api/menu/**").hasRole("OWNER")
                         .requestMatchers(HttpMethod.DELETE, "/api/menu/**").hasRole("OWNER")
+                        .requestMatchers(HttpMethod.GET, "/api/orders/restaurant/**").hasRole("OWNER")
                         .requestMatchers(HttpMethod.PUT, "/api/orders/*/status").hasRole("OWNER")
                         .requestMatchers(HttpMethod.PUT, "/api/orders/*/cancel").hasRole("CUSTOMER")
                         .requestMatchers(HttpMethod.POST, "/api/reviews").hasRole("CUSTOMER")

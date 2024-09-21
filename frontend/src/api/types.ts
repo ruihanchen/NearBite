@@ -74,6 +74,7 @@ export interface OrderResponse {
   deliveryAddress: string
   orderTime: string
   items: OrderItemInfo[]
+  validTransitions: string[]
 }
  
 export interface OrderItemInfo {
@@ -89,4 +90,12 @@ export interface OrderStatusUpdate {
   oldStatus: string
   newStatus: string
   userId: number
+}
+
+export interface PageResponse<T> {
+  content: T[]
+  totalPages: number
+  totalElements: number
+  number: number
+  last: boolean
 }

@@ -5,13 +5,13 @@ import com.chendev.nearbite.dto.response.OrderResponse;
 import com.chendev.nearbite.entity.enums.OrderStatus;
 import com.chendev.nearbite.security.UserPrincipal;
 import com.chendev.nearbite.service.OrderService;
+import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import jakarta.validation.Valid;
-import java.util.List;
 
 @RestController
 @RequestMapping("/api/orders")
@@ -31,8 +31,11 @@ public class OrderController {
     }
 
     @GetMapping
-    public ResponseEntity<List<OrderResponse>> getMyOrders(@AuthenticationPrincipal UserPrincipal currentUser) {
-        return ResponseEntity.ok(orderService.getUserOrders(currentUser.getId()));
+    public ResponseEntity<Page<OrderResponse>> getMyOrders(
+            @AuthenticationPrincipal UserPrincipal currentUser,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size) {
+        return ResponseEntity.ok(orderService.getUserOrders(currentUser.getId(), page, size));
     }
 
     @GetMapping("/{id}")
@@ -42,10 +45,12 @@ public class OrderController {
     }
 
     @GetMapping("/restaurant/{restaurantId}")
-    public ResponseEntity<List<OrderResponse>> getRestaurantOrders(
+    public ResponseEntity<Page<OrderResponse>> getRestaurantOrders(
             @AuthenticationPrincipal UserPrincipal currentUser,
-            @PathVariable Long restaurantId) {
-        return ResponseEntity.ok(orderService.getRestaurantOrders(restaurantId, currentUser.getId()));
+            @PathVariable Long restaurantId,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "50") int size) {
+        return ResponseEntity.ok(orderService.getRestaurantOrders(restaurantId, currentUser.getId(), page, size));
     }
 
     @PutMapping("/{id}/status")

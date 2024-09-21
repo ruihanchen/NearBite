@@ -1,7 +1,7 @@
 import { useState, useEffect, FormEvent } from 'react'
 import client from '../api/client'
-import type { RestaurantResponse, MenuItemResponse, OrderResponse } from '../api/types'
-import { STATUS_COLORS, TRANSITIONS } from '../constants/order'
+import type { RestaurantResponse, MenuItemResponse, OrderResponse, PageResponse } from '../api/types'
+import { STATUS_COLORS } from '../constants/order'
 import styles from './OwnerDashboard.module.css'
 import Spinner from '../components/Spinner'
  
@@ -38,10 +38,12 @@ export default function OwnerDashboard() {
       setRestaurant(restRes.data)
  
       const [ordersRes, menuRes] = await Promise.all([
-        client.get<OrderResponse[]>(`/orders/restaurant/${restRes.data.id}`),
+        client.get<PageResponse<OrderResponse>>(`/orders/restaurant/${restRes.data.id}`, {
+          params: { size: 100 },
+        }),
         client.get<MenuItemResponse[]>(`/menu/restaurant/${restRes.data.id}`),
       ])
-      setOrders(ordersRes.data)
+      setOrders(ordersRes.data.content)
       setMenuItems(menuRes.data)
     } catch (err) {
       console.error('Failed to load dashboard', err)
@@ -60,10 +62,10 @@ export default function OwnerDashboard() {
     if (!newStatus) return
  
     try {
-      await client.put(`/orders/${orderId}/status?status=${newStatus}`)
+      const res = await client.put<OrderResponse>(`/orders/${orderId}/status?status=${newStatus}`)
       setOrders((prev) =>
         prev.map((order) =>
-          order.id === orderId ? { ...order, status: newStatus } : order,
+          order.id === orderId ? res.data : order,
         ),
       )
       setSelectedStatus((prev) => ({ ...prev, [orderId]: '' }))
@@ -209,73 +211,69 @@ export default function OwnerDashboard() {
             <p className={styles.empty}>No orders yet</p>
           ) : (
             <div className={styles.orderList}>
-              {orders.map((order) => {
-                const nextStatuses = TRANSITIONS[order.status] || []
- 
-                return (
-                  <div key={order.id} className={styles.orderCard}>
-                    <div className={styles.orderHeader}>
-                      <div>
-                        <h3>Order #{order.id}</h3>
-                        <span className={styles.orderTime}>
-                          {new Date(order.orderTime).toLocaleString()}
-                        </span>
-                      </div>
-                      <span
-                        className={styles.status}
-                        style={{ background: STATUS_COLORS[order.status] || '#95a5a6' }}
-                      >
-                        {order.status.replace(/_/g, ' ')}
+              {orders.map((order) => (
+                <div key={order.id} className={styles.orderCard}>
+                  <div className={styles.orderHeader}>
+                    <div>
+                      <h3>Order #{order.id}</h3>
+                      <span className={styles.orderTime}>
+                        {new Date(order.orderTime).toLocaleString()}
                       </span>
                     </div>
- 
-                    <div className={styles.items}>
-                      {order.items.map((item, i) => (
-                        <div key={i} className={styles.orderItem}>
-                          <span>{item.name} × {item.quantity}</span>
-                          <span>${(item.price * item.quantity).toFixed(2)}</span>
-                        </div>
-                      ))}
-                    </div>
- 
-                    <div className={styles.orderFooter}>
-                      <div>
-                        <span className={styles.address}>Deliver to: {order.deliveryAddress}</span>
-                        <span className={styles.total}>${order.totalAmount.toFixed(2)}</span>
-                      </div>
- 
-                      {nextStatuses.length > 0 && (
-                        <div className={styles.statusControls}>
-                          <select
-                            value={selectedStatus[order.id] || ''}
-                            onChange={(e) =>
-                              setSelectedStatus((prev) => ({
-                                ...prev,
-                                [order.id]: e.target.value,
-                              }))
-                            }
-                            className={styles.statusSelect}
-                          >
-                            <option value="">Change status...</option>
-                            {nextStatuses.map((s) => (
-                              <option key={s} value={s}>
-                                {s.replace(/_/g, ' ')}
-                              </option>
-                            ))}
-                          </select>
-                          <button
-                            className={styles.updateBtn}
-                            onClick={() => handleUpdateStatus(order.id)}
-                            disabled={!selectedStatus[order.id]}
-                          >
-                            Update
-                          </button>
-                        </div>
-                      )}
-                    </div>
+                    <span
+                      className={styles.status}
+                      style={{ background: STATUS_COLORS[order.status] || '#95a5a6' }}
+                    >
+                      {order.status.replace(/_/g, ' ')}
+                    </span>
                   </div>
-                )
-              })}
+ 
+                  <div className={styles.items}>
+                    {order.items.map((item, i) => (
+                      <div key={i} className={styles.orderItem}>
+                        <span>{item.name} × {item.quantity}</span>
+                        <span>${(item.price * item.quantity).toFixed(2)}</span>
+                      </div>
+                    ))}
+                  </div>
+ 
+                  <div className={styles.orderFooter}>
+                    <div>
+                      <span className={styles.address}>Deliver to: {order.deliveryAddress}</span>
+                      <span className={styles.total}>${order.totalAmount.toFixed(2)}</span>
+                    </div>
+ 
+                    {order.validTransitions.length > 0 && (
+                      <div className={styles.statusControls}>
+                        <select
+                          value={selectedStatus[order.id] || ''}
+                          onChange={(e) =>
+                            setSelectedStatus((prev) => ({
+                              ...prev,
+                              [order.id]: e.target.value,
+                            }))
+                          }
+                          className={styles.statusSelect}
+                        >
+                          <option value="">Change status...</option>
+                          {order.validTransitions.map((s) => (
+                            <option key={s} value={s}>
+                              {s.replace(/_/g, ' ')}
+                            </option>
+                          ))}
+                        </select>
+                        <button
+                          className={styles.updateBtn}
+                          onClick={() => handleUpdateStatus(order.id)}
+                          disabled={!selectedStatus[order.id]}
+                        >
+                          Update
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              ))}
             </div>
           )}
         </>

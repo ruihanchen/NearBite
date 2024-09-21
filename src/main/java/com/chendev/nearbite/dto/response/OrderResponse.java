@@ -20,6 +20,7 @@ public class OrderResponse {
     private String deliveryAddress;
     private LocalDateTime orderTime;
     private List<OrderItemInfo> items;
+    private List<String> validTransitions;
 
     @Data
     public static class OrderItemInfo {
@@ -39,6 +40,7 @@ public class OrderResponse {
         dto.setTotalAmount(order.getTotalAmount());
         dto.setDeliveryAddress(order.getDeliveryAddress());
         dto.setOrderTime(order.getOrderTime());
+        dto.setValidTransitions(order.getStatus().validTransitions());
 
         dto.setItems(order.getItems().stream().map(item -> {
             OrderItemInfo info = new OrderItemInfo();

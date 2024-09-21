@@ -23,6 +23,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -175,15 +177,13 @@ public class OrderService {
     }
 
     @Transactional(readOnly = true)
-    public List<OrderResponse> getUserOrders(Long userId) {
-        return orderRepository.findByUserId(userId)
-                .stream()
-                .map(OrderResponse::fromEntity)
-                .toList();
+    public Page<OrderResponse> getUserOrders(Long userId, int page, int size) {
+        return orderRepository.findByUserIdOrderByOrderTimeDesc(userId, PageRequest.of(page, size))
+                .map(OrderResponse::fromEntity);
     }
 
     @Transactional(readOnly = true)
-    public List<OrderResponse> getRestaurantOrders(Long restaurantId, Long ownerId) {
+    public Page<OrderResponse> getRestaurantOrders(Long restaurantId, Long ownerId, int page, int size) {
         Restaurant restaurant = restaurantRepository.findById(restaurantId)
                 .orElseThrow(() -> new ResourceNotFoundException("Restaurant not found"));
 
@@ -191,10 +191,8 @@ public class OrderService {
             throw new ForbiddenException("Not your restaurant");
         }
 
-        return orderRepository.findByRestaurantId(restaurantId)
-                .stream()
-                .map(OrderResponse::fromEntity)
-                .toList();
+        return orderRepository.findByRestaurantIdOrderByOrderTimeDesc(restaurantId, PageRequest.of(page, size))
+                .map(OrderResponse::fromEntity);
     }
 
     @Transactional

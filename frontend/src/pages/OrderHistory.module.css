@@ -132,3 +132,21 @@
   color: var(--color-text);
   font-size: 0.95rem;
 }
+ 
+.loadMoreBtn {
+  display: block;
+  margin: 1.5rem auto 0;
+  padding: 0.6rem 2rem;
+  background: none;
+  border: 1px solid var(--color-border-input);
+  border-radius: var(--radius-sm);
+  color: var(--color-text-secondary);
+  font-size: 0.9rem;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+ 
+.loadMoreBtn:hover {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+}

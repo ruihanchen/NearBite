@@ -7,13 +7,3 @@ export const STATUS_COLORS: Record<string, string> = {
   DELIVERED: '#27ae60',
   CANCELLED: '#e74c3c',
 }
- 
-export const TRANSITIONS: Record<string, string[]> = {
-  PLACED: ['CONFIRMED', 'CANCELLED'],
-  CONFIRMED: ['PREPARING', 'CANCELLED'],
-  PREPARING: ['READY_FOR_PICKUP'],
-  READY_FOR_PICKUP: ['OUT_FOR_DELIVERY'],
-  OUT_FOR_DELIVERY: ['DELIVERED'],
-  DELIVERED: [],
-  CANCELLED: [],
-}

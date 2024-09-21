@@ -1,7 +1,7 @@
 package com.chendev.nearbite.entity.enums;
 
+import java.util.List;
 import java.util.Map;
-import java.util.Set;
 
 public enum OrderStatus {
     PLACED,
@@ -12,17 +12,24 @@ public enum OrderStatus {
     DELIVERED,
     CANCELLED;
 
-    private static final Map<OrderStatus, Set<OrderStatus>> TRANSITIONS = Map.of(
-            PLACED,             Set.of(CONFIRMED, CANCELLED),
-            CONFIRMED,          Set.of(PREPARING, CANCELLED),
-            PREPARING,          Set.of(READY_FOR_PICKUP),
-            READY_FOR_PICKUP,   Set.of(OUT_FOR_DELIVERY),
-            OUT_FOR_DELIVERY,   Set.of(DELIVERED),
-            DELIVERED,          Set.of(),
-            CANCELLED,          Set.of()
+    // insertion order = dropdown order in owner dashboard: forward transitions first, cancel last
+    private static final Map<OrderStatus, List<OrderStatus>> TRANSITIONS = Map.of(
+            PLACED,             List.of(CONFIRMED, CANCELLED),
+            CONFIRMED,          List.of(PREPARING, CANCELLED),
+            PREPARING,          List.of(READY_FOR_PICKUP),
+            READY_FOR_PICKUP,   List.of(OUT_FOR_DELIVERY),
+            OUT_FOR_DELIVERY,   List.of(DELIVERED),
+            DELIVERED,          List.of(),
+            CANCELLED,          List.of()
     );
 
     public boolean canTransitionTo(OrderStatus next) {
-        return TRANSITIONS.getOrDefault(this, Set.of()).contains(next);
+        return TRANSITIONS.getOrDefault(this, List.of()).contains(next);
+    }
+
+    public List<String> validTransitions() {
+        return TRANSITIONS.getOrDefault(this, List.of()).stream()
+                .map(OrderStatus::name)
+                .toList();
     }
 }
