@@ -5,6 +5,7 @@ import com.chendev.nearbite.dto.request.RegisterRequest;
 import com.chendev.nearbite.dto.response.LoginResponse;
 import com.chendev.nearbite.dto.response.BalanceResponse;
 import com.chendev.nearbite.dto.response.RegisterResponse;
+import com.chendev.nearbite.dto.response.RestaurantResponse;
 import com.chendev.nearbite.exception.BadRequestException;
 import com.chendev.nearbite.exception.ResourceNotFoundException;
 import com.chendev.nearbite.entity.User;
@@ -22,6 +23,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.util.List;
 import java.util.Set;
 
 @Service
@@ -106,17 +108,27 @@ public class UserService {
 
     @Transactional(readOnly = true)
     public Set<Long> getFavoriteIds(Long userId) {
-        if (!userRepository.existsById(userId)) {
-            throw new ResourceNotFoundException("User not found");
-        }
         return userRepository.findFavoriteRestaurantIds(userId);
+    }
+
+    @Transactional(readOnly = true)
+    public List<RestaurantResponse> getFavoriteRestaurants(Long userId) {
+        Set<Long> favoriteIds = userRepository.findFavoriteRestaurantIds(userId);
+        if (favoriteIds.isEmpty()) {
+            return List.of();
+        }
+        return restaurantRepository.findAllById(favoriteIds).stream()
+                .map(RestaurantResponse::from)
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public boolean isFavorite(Long userId, Long restaurantId) {
+        return userRepository.isFavorite(userId, restaurantId);
     }
 
     @Transactional
     public boolean toggleFavorite(Long userId, Long restaurantId) {
-        if (!userRepository.existsById(userId)) {
-            throw new ResourceNotFoundException("User not found");
-        }
         if (!restaurantRepository.existsById(restaurantId)) {
             throw new ResourceNotFoundException("Restaurant not found");
         }

@@ -19,11 +19,12 @@ public interface UserRepository extends JpaRepository<User, Long> {
     @Query("SELECT CASE WHEN COUNT(r) > 0 THEN true ELSE false END FROM User u JOIN u.favorites r WHERE u.id = :userId AND r.id = :restaurantId")
     boolean isFavorite(@Param("userId") Long userId, @Param("restaurantId") Long restaurantId);
 
-    @Modifying
+    // Hibernate L1 cache doesn't know about native DML; stale isFavorite reads without clearAutomatically
+    @Modifying(clearAutomatically = true)
     @Query(value = "INSERT INTO user_favorites (user_id, restaurant_id) VALUES (:userId, :restaurantId)", nativeQuery = true)
     void addFavorite(@Param("userId") Long userId, @Param("restaurantId") Long restaurantId);
 
-    @Modifying
+    @Modifying(clearAutomatically = true)
     @Query(value = "DELETE FROM user_favorites WHERE user_id = :userId AND restaurant_id = :restaurantId", nativeQuery = true)
     void removeFavorite(@Param("userId") Long userId, @Param("restaurantId") Long restaurantId);
 }

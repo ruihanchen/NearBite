@@ -66,8 +66,8 @@ export default function RestaurantDetail() {
  
   const checkFavorite = async () => {
     try {
-      const res = await client.get<number[]>('/favorites')
-      setIsFavorited(res.data.includes(Number(id)))
+      const res = await client.get<{ favorited: boolean }>(`/favorites/${id}`)
+      setIsFavorited(res.data.favorited)
     } catch {
       // not logged in or error (ignore)
     }
