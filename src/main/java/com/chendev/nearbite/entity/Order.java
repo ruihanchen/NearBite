@@ -47,6 +47,9 @@ public class Order extends BaseEntity {
     @Column(length = 36, unique = true)
     private String idempotencyKey;
 
+    @Version
+    private Long version;
+
     @OneToMany(mappedBy = "order", cascade = CascadeType.ALL, orphanRemoval = true)
     @ToString.Exclude
     private List<OrderItem> items = new ArrayList<>();
