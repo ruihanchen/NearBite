@@ -1,5 +1,6 @@
 import { useState, useEffect, FormEvent } from 'react'
-import client from '../api/client'
+import toast from 'react-hot-toast'
+import client, { getErrorMessage } from '../api/client'
 import type { RestaurantResponse, MenuItemResponse, OrderResponse, PageResponse } from '../api/types'
 import { STATUS_COLORS } from '../constants/order'
 import styles from './OwnerDashboard.module.css'
@@ -69,8 +70,8 @@ export default function OwnerDashboard() {
         ),
       )
       setSelectedStatus((prev) => ({ ...prev, [orderId]: '' }))
-    } catch (err: any) {
-      alert(err.response?.data?.message || 'Failed to update status')
+    } catch (err) {
+      toast.error(getErrorMessage(err))
     }
   }
  
@@ -114,8 +115,8 @@ export default function OwnerDashboard() {
         setMenuItems((prev) => [...prev, res.data])
       }
       resetMenuForm()
-    } catch (err: any) {
-      alert(err.response?.data?.message || 'Failed to save menu item')
+    } catch (err) {
+      toast.error(getErrorMessage(err))
     }
   }
  
@@ -125,8 +126,8 @@ export default function OwnerDashboard() {
     try {
       await client.delete(`/menu/${itemId}`)
       setMenuItems((prev) => prev.filter((item) => item.id !== itemId))
-    } catch (err: any) {
-      alert(err.response?.data?.message || 'Failed to delete')
+    } catch (err) {
+      toast.error(getErrorMessage(err))
     }
   }
  
@@ -144,8 +145,8 @@ export default function OwnerDashboard() {
     try {
       const res = await client.put<MenuItemResponse>(`/menu/${item.id}`, payload)
       setMenuItems((prev) => prev.map((m) => (m.id === item.id ? res.data : m)))
-    } catch {
-      alert('Failed to update availability')
+    } catch (err) {
+      toast.error(getErrorMessage(err))
     }
   }
  

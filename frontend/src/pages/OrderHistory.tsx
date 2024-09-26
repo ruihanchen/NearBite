@@ -1,7 +1,8 @@
 import { useState, useEffect, useRef } from 'react'
 import { Link } from 'react-router-dom'
+import toast from 'react-hot-toast'
 import { useAuth } from '../context/AuthContext'
-import client from '../api/client'
+import client, { getErrorMessage } from '../api/client'
 import type { OrderResponse, OrderStatusUpdate, PageResponse } from '../api/types'
 import { STATUS_COLORS } from '../constants/order'
 import SockJS from 'sockjs-client'
@@ -10,7 +11,7 @@ import styles from './OrderHistory.module.css'
 import Spinner from '../components/Spinner'
  
 const WS_URL = import.meta.env.VITE_WS_URL || 'http://localhost:8080/ws'
-const PAGE_SIZE = 10
+const PAGE_SIZE = 20
  
 export default function OrderHistory() {
   const { user } = useAuth()
@@ -36,14 +37,12 @@ export default function OrderHistory() {
       onConnect: () => {
         stompClient.subscribe(`/topic/orders/${user.id}`, async (message) => {
           const update: OrderStatusUpdate = JSON.parse(message.body)
-          // fetch updated order to get fresh validTransitions
           try {
             const res = await client.get<OrderResponse>(`/orders/${update.orderId}`)
             setOrders((prev) =>
               prev.map((order) => (order.id === update.orderId ? res.data : order)),
             )
           } catch {
-            // fallback: optimistic status update without validTransitions refresh
             setOrders((prev) =>
               prev.map((order) =>
                 order.id === update.orderId
@@ -92,8 +91,8 @@ export default function OrderHistory() {
       setOrders((prev) =>
         prev.map((order) => (order.id === orderId ? res.data : order)),
       )
-    } catch (err: any) {
-      alert(err.response?.data?.message || 'Cannot cancel this order')
+    } catch (err) {
+      toast.error(getErrorMessage(err))
     }
   }
  

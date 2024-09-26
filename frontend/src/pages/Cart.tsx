@@ -1,14 +1,15 @@
 import { useState, useEffect } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
+import toast from 'react-hot-toast'
 import { useAuth } from '../context/AuthContext'
 import { useCart } from '../context/CartContext'
-import client from '../api/client'
+import client, { getErrorMessage } from '../api/client'
 import type { BalanceResponse } from '../api/types'
 import styles from './Cart.module.css'
 
 export default function Cart() {
     const { user } = useAuth()
-    const { cartItems, updateQuantity, removeFromCart, clearCart } = useCart()
+    const { cartItems, isUpdating, updateQuantity, removeFromCart, clearCart } = useCart()
     const [deliveryAddress, setDeliveryAddress] = useState('')
     const [placing, setPlacing] = useState(false)
     const [balance, setBalance] = useState<number | null>(null)
@@ -51,19 +52,20 @@ export default function Cart() {
             setBalance(res.data.balance)
             setShowTopUp(false)
             setCustomAmount('')
-        } catch (err: any) {
-            alert(err.response?.data?.message || 'Top-up failed')
+            toast.success(`Added $${amount} to balance`)
+        } catch (err) {
+            toast.error(getErrorMessage(err))
         }
     }
 
     const handleCustomTopUp = () => {
         const amount = parseFloat(customAmount)
         if (!amount || amount <= 0) {
-            alert('Please enter a valid amount')
+            toast.error('Please enter a valid amount')
             return
         }
         if (amount > 200) {
-            alert('Maximum top-up is $200')
+            toast.error('Maximum top-up is $200')
             return
         }
         handleTopUp(amount)
@@ -71,7 +73,7 @@ export default function Cart() {
 
     const handlePlaceOrder = async () => {
         if (!deliveryAddress.trim()) {
-            alert('Please enter a delivery address')
+            toast.error('Please enter a delivery address')
             return
         }
 
@@ -81,9 +83,10 @@ export default function Cart() {
             localStorage.removeItem(orderKeyStorage)
             await clearCart()
             await fetchBalance()
+            toast.success('Order placed!')
             navigate('/orders')
-        } catch (err: any) {
-            alert(err.response?.data?.message || 'Failed to place order')
+        } catch (err) {
+            toast.error(getErrorMessage(err))
         } finally {
             setPlacing(false)
         }
@@ -115,6 +118,7 @@ export default function Cart() {
                             <div className={styles.qtyControls}>
                                 <button
                                     className={styles.qtyBtn}
+                                    disabled={isUpdating}
                                     onClick={() => {
                                         if (item.quantity <= 1) {
                                             removeFromCart(item.menuItemId)
@@ -128,6 +132,7 @@ export default function Cart() {
                                 <span className={styles.qty}>{item.quantity}</span>
                                 <button
                                     className={styles.qtyBtn}
+                                    disabled={isUpdating}
                                     onClick={() => updateQuantity(item.menuItemId, item.quantity + 1)}
                                 >
                                     +

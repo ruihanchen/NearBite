@@ -12,18 +12,23 @@ client.interceptors.request.use((config) => {
   return config
 })
  
-// expired/invalid token → clear session and redirect to login
-// skip for /auth/ endpoints, login returns 401 for bad credentials, that's not a session expiry
 client.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error.response?.status === 401 && !error.config?.url?.startsWith('/auth/')) {
+    if (error.response?.status === 401) {
       localStorage.removeItem('token')
       localStorage.removeItem('user')
       window.location.href = '/login'
     }
     return Promise.reject(error)
-  }
+  },
 )
+ 
+export function getErrorMessage(err: unknown): string {
+  if (axios.isAxiosError(err)) {
+    return err.response?.data?.message || err.message
+  }
+  return 'Something went wrong'
+}
  
 export default client

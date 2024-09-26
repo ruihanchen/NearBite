@@ -1,4 +1,5 @@
 import { BrowserRouter, Routes, Route } from 'react-router-dom'
+import { Toaster } from 'react-hot-toast'
 import { AuthProvider } from './context/AuthContext'
 import { CartProvider } from './context/CartContext'
 import ErrorBoundary from './components/ErrorBoundary'
@@ -43,6 +44,7 @@ function App() {
               </Routes>
               <Footer />
             </div>
+            <Toaster position="top-right" />
           </ErrorBoundary>
         </CartProvider>
       </AuthProvider>

@@ -1,13 +1,13 @@
 import { useState, useEffect, FormEvent } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
+import toast from 'react-hot-toast'
 import { useAuth } from '../context/AuthContext'
 import { useCart } from '../context/CartContext'
-import client from '../api/client'
+import client, { getErrorMessage } from '../api/client'
 import type { RestaurantResponse, MenuItemResponse, ReviewResponse } from '../api/types'
+import { DEFAULT_CENTER } from '../constants/location'
 import styles from './RestaurantDetail.module.css'
 import Spinner from '../components/Spinner'
- 
-const DEFAULT_CENTER: [number, number] = [37.8755, -122.2588]
  
 function haversine(lat1: number, lng1: number, lat2: number, lng2: number): number {
   const R = 3959
@@ -94,15 +94,15 @@ export default function RestaurantDetail() {
       setTimeout(() => {
         setAddedItems((prev) => ({ ...prev, [menuItemId]: false }))
       }, 2000)
-    } catch (err: any) {
-      alert(err.response?.data?.message || 'Failed to add to cart')
+    } catch (err) {
+      toast.error(getErrorMessage(err))
     }
   }
  
   const handleSubmitReview = async (e: FormEvent) => {
     e.preventDefault()
     if (rating === 0) {
-      alert('Please select a rating')
+      toast.error('Please select a rating')
       return
     }
  
@@ -116,8 +116,9 @@ export default function RestaurantDetail() {
       setReviews((prev) => [res.data, ...prev])
       setRating(0)
       setComment('')
-    } catch (err: any) {
-      alert(err.response?.data?.message || 'Failed to submit review')
+      toast.success('Review posted!')
+    } catch (err) {
+      toast.error(getErrorMessage(err))
     } finally {
       setSubmitting(false)
     }

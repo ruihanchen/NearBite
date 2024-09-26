@@ -1,4 +1,5 @@
 import { createContext, useState, useContext, useEffect, useCallback, ReactNode } from 'react'
+import toast from 'react-hot-toast'
 import { useAuth } from './AuthContext'
 import client from '../api/client'
 import type { CartItemResponse } from '../api/types'
@@ -6,6 +7,7 @@ import type { CartItemResponse } from '../api/types'
 interface CartContextType {
   cartItems: CartItemResponse[]
   cartCount: number
+  isUpdating: boolean
   addToCart: (menuItemId: number, quantity?: number) => Promise<void>
   updateQuantity: (menuItemId: number, quantity: number) => Promise<void>
   removeFromCart: (menuItemId: number) => Promise<void>
@@ -17,6 +19,7 @@ const CartContext = createContext<CartContextType | null>(null)
  
 export function CartProvider({ children }: { children: ReactNode }) {
   const [cartItems, setCartItems] = useState<CartItemResponse[]>([])
+  const [isUpdating, setIsUpdating] = useState(false)
   const { user } = useAuth()
  
   const fetchCart = useCallback(async () => {
@@ -27,8 +30,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
     try {
       const res = await client.get<CartItemResponse[]>('/cart')
       setCartItems(res.data)
-    } catch (err) {
-      console.error('Failed to fetch cart', err)
+    } catch {
+      toast.error('Failed to load cart')
     }
   }, [user])
  
@@ -37,18 +40,36 @@ export function CartProvider({ children }: { children: ReactNode }) {
   }, [fetchCart])
  
   const addToCart = async (menuItemId: number, quantity = 1) => {
-    await client.post('/cart/add', { menuItemId, quantity })
-    await fetchCart()
+    if (isUpdating) return
+    setIsUpdating(true)
+    try {
+      await client.post('/cart/add', { menuItemId, quantity })
+      await fetchCart()
+    } finally {
+      setIsUpdating(false)
+    }
   }
  
   const updateQuantity = async (menuItemId: number, quantity: number) => {
-    await client.put(`/cart/update/${menuItemId}?quantity=${quantity}`)
-    await fetchCart()
+    if (isUpdating) return
+    setIsUpdating(true)
+    try {
+      await client.put(`/cart/update/${menuItemId}?quantity=${quantity}`)
+      await fetchCart()
+    } finally {
+      setIsUpdating(false)
+    }
   }
  
   const removeFromCart = async (menuItemId: number) => {
-    await client.delete(`/cart/remove/${menuItemId}`)
-    await fetchCart()
+    if (isUpdating) return
+    setIsUpdating(true)
+    try {
+      await client.delete(`/cart/remove/${menuItemId}`)
+      await fetchCart()
+    } finally {
+      setIsUpdating(false)
+    }
   }
  
   const clearCart = async () => {
@@ -59,7 +80,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const cartCount = cartItems.reduce((sum, item) => sum + item.quantity, 0)
  
   return (
-    <CartContext.Provider value={{ cartItems, cartCount, addToCart, updateQuantity, removeFromCart, clearCart, fetchCart }}>
+    <CartContext.Provider value={{ cartItems, cartCount, isUpdating, addToCart, updateQuantity, removeFromCart, clearCart, fetchCart }}>
       {children}
     </CartContext.Provider>
   )

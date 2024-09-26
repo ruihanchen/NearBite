@@ -9,6 +9,7 @@ import type { RestaurantResponse } from '../api/types'
 import RestaurantCard from '../components/RestaurantCard'
 import Spinner from '../components/Spinner'
 import styles from './Home.module.css'
+import { DEFAULT_CENTER, DEFAULT_RADIUS } from '../constants/location'
  
 import markerIcon2x from 'leaflet/dist/images/marker-icon-2x.png'
 import markerIcon from 'leaflet/dist/images/marker-icon.png'
@@ -21,9 +22,6 @@ L.Icon.Default.mergeOptions({
   iconUrl: markerIcon,
   shadowUrl: markerShadow,
 })
- 
-const DEFAULT_CENTER: [number, number] = [37.8755, -122.2588]
-const DEFAULT_RADIUS = 5
  
 const CUISINE_OPTIONS = [
   'ALL', 'AMERICAN', 'CHINESE', 'MEXICAN', 'ITALIAN',
