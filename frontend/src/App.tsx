@@ -6,6 +6,7 @@ import ErrorBoundary from './components/ErrorBoundary'
 import ProtectedRoute from './components/ProtectedRoute'
 import Navbar from './components/Navbar'
 import Footer from './components/Footer'
+import FloatingCartButton from './components/FloatingCartButton'
 import Home from './pages/Home'
 import Login from './pages/Login'
 import RestaurantDetail from './pages/RestaurantDetail'
@@ -43,6 +44,7 @@ function App() {
                 <Route path="*" element={<NotFound />} />
               </Routes>
               <Footer />
+              <FloatingCartButton />
             </div>
             <Toaster position="top-right" />
           </ErrorBoundary>
