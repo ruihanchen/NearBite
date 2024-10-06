@@ -2,12 +2,15 @@ package com.chendev.nearbite.service;
 
 import com.chendev.nearbite.dto.request.ReviewRequest;
 import com.chendev.nearbite.dto.response.ReviewResponse;
+import com.chendev.nearbite.exception.BadRequestException;
 import com.chendev.nearbite.exception.ConflictException;
 import com.chendev.nearbite.exception.ForbiddenException;
 import com.chendev.nearbite.exception.ResourceNotFoundException;
 import com.chendev.nearbite.entity.Restaurant;
 import com.chendev.nearbite.entity.Review;
 import com.chendev.nearbite.entity.User;
+import com.chendev.nearbite.entity.enums.OrderStatus;
+import com.chendev.nearbite.repository.OrderRepository;
 import com.chendev.nearbite.repository.RestaurantRepository;
 import com.chendev.nearbite.repository.ReviewRepository;
 import com.chendev.nearbite.repository.UserRepository;
@@ -25,25 +28,32 @@ public class ReviewService {
     private final ReviewRepository reviewRepository;
     private final RestaurantRepository restaurantRepository;
     private final UserRepository userRepository;
+    private final OrderRepository orderRepository;
 
     public ReviewService(ReviewRepository reviewRepository, RestaurantRepository restaurantRepository,
-                         UserRepository userRepository) {
+                         UserRepository userRepository, OrderRepository orderRepository) {
         this.reviewRepository = reviewRepository;
         this.restaurantRepository = restaurantRepository;
         this.userRepository = userRepository;
+        this.orderRepository = orderRepository;
     }
 
     @Transactional
     public ReviewResponse addReview(ReviewRequest request, Long userId) {
+        // only customers who received their food can leave a review
+        if (!orderRepository.existsByUserIdAndRestaurantIdAndStatus(
+                userId, request.getRestaurantId(), OrderStatus.DELIVERED)) {
+            throw new BadRequestException("You can only review restaurants you've ordered from");
+        }
+
         if (reviewRepository.existsByUserIdAndRestaurantId(userId, request.getRestaurantId())) {
             throw new ConflictException("You have already reviewed this restaurant");
         }
 
-        User user = userRepository.findById(userId)
-                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
-
-        Restaurant restaurant = restaurantRepository.findById(request.getRestaurantId())
-                .orElseThrow(() -> new ResourceNotFoundException("Restaurant not found"));
+        // delivered order exists, so both user and restaurant are guaranteed to be in DB.
+        // getReferenceById returns a proxy without hitting DB.
+        User user = userRepository.getReferenceById(userId);
+        Restaurant restaurant = restaurantRepository.getReferenceById(request.getRestaurantId());
 
         Review review = new Review();
         review.setUser(user);

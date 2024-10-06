@@ -1,6 +1,7 @@
 package com.chendev.nearbite.repository;
 
 import com.chendev.nearbite.entity.Order;
+import com.chendev.nearbite.entity.enums.OrderStatus;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
@@ -21,4 +22,6 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
 
     @EntityGraph(attributePaths = {"items", "items.menuItem", "restaurant", "user"})
     Optional<Order> findByIdempotencyKey(String idempotencyKey);
+
+    boolean existsByUserIdAndRestaurantIdAndStatus(Long userId, Long restaurantId, OrderStatus status);
 }
