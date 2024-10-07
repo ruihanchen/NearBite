@@ -100,3 +100,5 @@ The app starts with 16 seed restaurants around Berkeley, pre-loaded menus, and t
 **Spatial indexing.** The Haversine query does a full table scan with trig functions on every row. Acceptable for the current dataset, but anything past a few hundred restaurants needs PostGIS with a spatial index.
 
 **Geolocation.** Restaurant discovery uses a hardcoded center point (Berkeley, CA) for distance calculations. A production app would use the browser Geolocation API and fall back to IP-based location. The Haversine query and distance sorting already work with any coordinates — only the default center needs to change.
+
+**Token storage.** JWT tokens are stored in localStorage, which is readable by any JavaScript on the page. An XSS vulnerability in a third-party dependency could leak the token. The production answer is HttpOnly cookies with CSRF protection, but that complicates the dev setup for a project where the frontend and backend run on different ports. I went with localStorage and a 24-hour expiry as an acceptable tradeoff for a portfolio project.
