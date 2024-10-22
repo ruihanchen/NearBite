@@ -35,7 +35,7 @@ export default function Cart() {
         try {
             const res = await client.get<BalanceResponse>('/wallet/balance')
             setBalance(res.data.balance)
-        } catch (err) {
+        } catch (err: unknown) {
             console.error('Failed to fetch balance', err)
         }
     }
@@ -46,6 +46,18 @@ export default function Cart() {
 
     const insufficientBalance = balance !== null && balance < total
 
+    const handleQuantityChange = async (menuItemId: number, newQuantity: number) => {
+        try {
+            if (newQuantity <= 0) {
+                await removeFromCart(menuItemId)
+            } else {
+                await updateQuantity(menuItemId, newQuantity)
+            }
+        } catch (err: unknown) {
+            toast.error(getErrorMessage(err))
+        }
+    }
+
     const handleTopUp = async (amount: number) => {
         try {
             const res = await client.post<BalanceResponse>('/wallet/topup', { amount })
@@ -53,7 +65,7 @@ export default function Cart() {
             setShowTopUp(false)
             setCustomAmount('')
             toast.success(`Added $${amount} to balance`)
-        } catch (err) {
+        } catch (err: unknown) {
             toast.error(getErrorMessage(err))
         }
     }
@@ -85,7 +97,7 @@ export default function Cart() {
             await fetchBalance()
             toast.success('Order placed!')
             navigate('/orders')
-        } catch (err) {
+        } catch (err: unknown) {
             toast.error(getErrorMessage(err))
         } finally {
             setPlacing(false)
@@ -119,13 +131,7 @@ export default function Cart() {
                                 <button
                                     className={styles.qtyBtn}
                                     disabled={isUpdating}
-                                    onClick={() => {
-                                        if (item.quantity <= 1) {
-                                            removeFromCart(item.menuItemId)
-                                        } else {
-                                            updateQuantity(item.menuItemId, item.quantity - 1)
-                                        }
-                                    }}
+                                    onClick={() => handleQuantityChange(item.menuItemId, item.quantity - 1)}
                                 >
                                     −
                                 </button>
@@ -133,7 +139,7 @@ export default function Cart() {
                                 <button
                                     className={styles.qtyBtn}
                                     disabled={isUpdating}
-                                    onClick={() => updateQuantity(item.menuItemId, item.quantity + 1)}
+                                    onClick={() => handleQuantityChange(item.menuItemId, item.quantity + 1)}
                                 >
                                     +
                                 </button>
