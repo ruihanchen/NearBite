@@ -1,7 +1,16 @@
-import { useState, useEffect, FormEvent } from 'react'
+import { useState, FormEvent } from 'react'
 import toast from 'react-hot-toast'
-import client, { getErrorMessage } from '../api/client'
-import type { RestaurantResponse, MenuItemResponse, OrderResponse, PageResponse } from '../api/types'
+import { getErrorMessage } from '../api/client'
+import {
+  useMyRestaurant,
+  useRestaurantOrders,
+  useRestaurantMenu,
+  useUpdateOrderStatus,
+  useCreateMenuItem,
+  useUpdateMenuItem,
+  useDeleteMenuItem,
+} from '../hooks/queries'
+import type { MenuItemResponse } from '../api/types'
 import { STATUS_COLORS } from '../constants/order'
 import styles from './OwnerDashboard.module.css'
 import Spinner from '../components/Spinner'
@@ -18,61 +27,42 @@ interface MenuFormState {
 const EMPTY_FORM: MenuFormState = { name: '', description: '', price: '', available: true }
  
 export default function OwnerDashboard() {
-  const [restaurant, setRestaurant] = useState<RestaurantResponse | null>(null)
-  const [orders, setOrders] = useState<OrderResponse[]>([])
-  const [menuItems, setMenuItems] = useState<MenuItemResponse[]>([])
-  const [loading, setLoading] = useState(true)
+  const { data: restaurant, isLoading: loadingRestaurant } = useMyRestaurant()
+  const { data: orders = [] } = useRestaurantOrders(restaurant?.id)
+  const { data: menuItems = [] } = useRestaurantMenu(restaurant?.id)
+ 
+  const updateStatus = useUpdateOrderStatus(restaurant?.id)
+  const createItem = useCreateMenuItem(restaurant?.id)
+  const updateItem = useUpdateMenuItem(restaurant?.id)
+  const toggleItem = useUpdateMenuItem(restaurant?.id)
+  const deleteItem = useDeleteMenuItem(restaurant?.id)
+ 
   const [activeTab, setActiveTab] = useState<'orders' | 'menu'>('orders')
   const [selectedStatus, setSelectedStatus] = useState<Record<number, string>>({})
- 
   const [showMenuForm, setShowMenuForm] = useState(false)
   const [editingItem, setEditingItem] = useState<MenuItemResponse | null>(null)
   const [menuForm, setMenuForm] = useState<MenuFormState>(EMPTY_FORM)
+  const [deletingId, setDeletingId] = useState<number | null>(null)
+  const [togglingId, setTogglingId] = useState<number | null>(null)
  
-  useEffect(() => {
-    fetchDashboard()
-  }, [])
- 
-  const fetchDashboard = async () => {
-    try {
-      const restRes = await client.get<RestaurantResponse>('/restaurants/mine')
-      setRestaurant(restRes.data)
- 
-      const [ordersRes, menuRes] = await Promise.all([
-        client.get<PageResponse<OrderResponse>>(`/orders/restaurant/${restRes.data.id}`, {
-          params: { size: 100 },
-        }),
-        client.get<MenuItemResponse[]>(`/menu/restaurant/${restRes.data.id}`),
-      ])
-      setOrders(ordersRes.data.content)
-      setMenuItems(menuRes.data)
-    } catch (err) {
-      console.error('Failed to load dashboard', err)
-    } finally {
-      setLoading(false)
-    }
-  }
+  const saving = createItem.isPending || updateItem.isPending
  
   const deliveredOrders = orders.filter((o) => o.status === 'DELIVERED')
   const grossRevenue = deliveredOrders.reduce((sum, o) => sum + o.totalAmount, 0)
   const platformFee = grossRevenue * PLATFORM_FEE_RATE
   const netEarnings = grossRevenue - platformFee
  
-  const handleUpdateStatus = async (orderId: number) => {
+  const handleUpdateStatus = (orderId: number) => {
     const newStatus = selectedStatus[orderId]
     if (!newStatus) return
  
-    try {
-      const res = await client.put<OrderResponse>(`/orders/${orderId}/status?status=${newStatus}`)
-      setOrders((prev) =>
-        prev.map((order) =>
-          order.id === orderId ? res.data : order,
-        ),
-      )
-      setSelectedStatus((prev) => ({ ...prev, [orderId]: '' }))
-    } catch (err) {
-      toast.error(getErrorMessage(err))
-    }
+    updateStatus.mutate(
+      { orderId, status: newStatus },
+      {
+        onSuccess: () => setSelectedStatus((prev) => ({ ...prev, [orderId]: '' })),
+        onError: (err) => toast.error(getErrorMessage(err)),
+      },
+    )
   }
  
   const resetMenuForm = () => {
@@ -92,65 +82,61 @@ export default function OwnerDashboard() {
     setShowMenuForm(true)
   }
  
-  const handleMenuSubmit = async (e: FormEvent) => {
+  const handleMenuSubmit = (e: FormEvent) => {
     e.preventDefault()
     if (!restaurant) return
  
     const payload = {
       name: menuForm.name,
-      description: menuForm.description,
+      description: menuForm.description || undefined,
       price: parseFloat(menuForm.price),
       available: menuForm.available,
       restaurantId: restaurant.id,
     }
  
-    try {
-      if (editingItem) {
-        const res = await client.put<MenuItemResponse>(`/menu/${editingItem.id}`, payload)
-        setMenuItems((prev) =>
-          prev.map((item) => (item.id === editingItem.id ? res.data : item)),
-        )
-      } else {
-        const res = await client.post<MenuItemResponse>('/menu', payload)
-        setMenuItems((prev) => [...prev, res.data])
-      }
-      resetMenuForm()
-    } catch (err) {
-      toast.error(getErrorMessage(err))
+    const callbacks = {
+      onSuccess: () => resetMenuForm(),
+      onError: (err: Error) => toast.error(getErrorMessage(err)),
+    }
+ 
+    if (editingItem) {
+      updateItem.mutate({ id: editingItem.id, payload }, callbacks)
+    } else {
+      createItem.mutate(payload, callbacks)
     }
   }
  
-  const handleDeleteItem = async (itemId: number) => {
+  const handleDeleteItem = (itemId: number) => {
     if (!window.confirm('Delete this menu item?')) return
- 
-    try {
-      await client.delete(`/menu/${itemId}`)
-      setMenuItems((prev) => prev.filter((item) => item.id !== itemId))
-    } catch (err) {
-      toast.error(getErrorMessage(err))
-    }
+    setDeletingId(itemId)
+    deleteItem.mutate(itemId, {
+      onSettled: () => setDeletingId(null),
+      onError: (err) => toast.error(getErrorMessage(err)),
+    })
   }
  
-  const handleToggleAvailable = async (item: MenuItemResponse) => {
+  const handleToggleAvailable = (item: MenuItemResponse) => {
     if (!restaurant) return
- 
-    const payload = {
-      name: item.name,
-      description: item.description,
-      price: item.price,
-      available: !item.available,
-      restaurantId: restaurant.id,
-    }
- 
-    try {
-      const res = await client.put<MenuItemResponse>(`/menu/${item.id}`, payload)
-      setMenuItems((prev) => prev.map((m) => (m.id === item.id ? res.data : m)))
-    } catch (err) {
-      toast.error(getErrorMessage(err))
-    }
+    setTogglingId(item.id)
+    toggleItem.mutate(
+      {
+        id: item.id,
+        payload: {
+          name: item.name,
+          description: item.description,
+          price: item.price,
+          available: !item.available,
+          restaurantId: restaurant.id,
+        },
+      },
+      {
+        onSettled: () => setTogglingId(null),
+        onError: (err) => toast.error(getErrorMessage(err)),
+      },
+    )
   }
  
-  if (loading) return <Spinner />
+  if (loadingRestaurant) return <Spinner />
  
   if (!restaurant) {
     return (
@@ -317,8 +303,8 @@ export default function OwnerDashboard() {
                 required
               />
               <div className={styles.formActions}>
-                <button type="submit" className={styles.saveBtn}>
-                  {editingItem ? 'Save Changes' : 'Add Item'}
+                <button type="submit" className={styles.saveBtn} disabled={saving}>
+                  {saving ? 'Saving...' : editingItem ? 'Save Changes' : 'Add Item'}
                 </button>
                 <button type="button" className={styles.cancelBtn} onClick={resetMenuForm}>
                   Cancel
@@ -339,13 +325,18 @@ export default function OwnerDashboard() {
                   <button
                     className={`${styles.availToggle} ${item.available ? styles.toggleOn : styles.toggleOff}`}
                     onClick={() => handleToggleAvailable(item)}
+                    disabled={togglingId === item.id}
                   >
                     {item.available ? 'Available' : 'Unavailable'}
                   </button>
                   <button className={styles.editBtn} onClick={() => handleEditClick(item)}>
                     Edit
                   </button>
-                  <button className={styles.deleteBtn} onClick={() => handleDeleteItem(item.id)}>
+                  <button
+                    className={styles.deleteBtn}
+                    onClick={() => handleDeleteItem(item.id)}
+                    disabled={deletingId === item.id}
+                  >
                     Delete
                   </button>
                 </div>

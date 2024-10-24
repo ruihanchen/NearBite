@@ -1,42 +1,14 @@
-import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
-import client from '../api/client'
-import type { RestaurantResponse } from '../api/types'
+import { useFavoriteRestaurants, useToggleFavorite } from '../hooks/queries'
 import RestaurantCard from '../components/RestaurantCard'
 import styles from './Favorites.module.css'
 import Spinner from '../components/Spinner'
  
 export default function Favorites() {
-  const [restaurants, setRestaurants] = useState<RestaurantResponse[]>([])
-  const [loading, setLoading] = useState(true)
+  const { data: restaurants = [], isLoading } = useFavoriteRestaurants()
+  const toggleFavorite = useToggleFavorite()
  
-  useEffect(() => {
-    fetchFavorites()
-  }, [])
- 
-  const fetchFavorites = async () => {
-    try {
-      const res = await client.get<RestaurantResponse[]>('/favorites/restaurants')
-      setRestaurants(res.data)
-    } catch (err) {
-      console.error('Failed to load favorites', err)
-    } finally {
-      setLoading(false)
-    }
-  }
- 
-  const handleToggleFavorite = async (restaurantId: number) => {
-    try {
-      const res = await client.post<{ favorited: boolean }>(`/favorites/${restaurantId}`)
-      if (!res.data.favorited) {
-        setRestaurants((prev) => prev.filter((r) => r.id !== restaurantId))
-      }
-    } catch (err) {
-      console.error('Failed to toggle favorite', err)
-    }
-  }
- 
-  if (loading) return <Spinner />
+  if (isLoading) return <Spinner />
  
   return (
     <div className={styles.container}>
@@ -55,7 +27,7 @@ export default function Favorites() {
               key={r.id}
               restaurant={r}
               isFavorited={true}
-              onToggleFavorite={handleToggleFavorite}
+              onToggleFavorite={(id) => toggleFavorite.mutate(id)}
             />
           ))}
         </div>

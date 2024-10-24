@@ -46,6 +46,20 @@ export interface MenuItemResponse {
   restaurantId: number
 }
  
+export interface MenuItemPayload {
+  name: string
+  description?: string
+  price: number
+  available: boolean
+  restaurantId: number
+}
+ 
+export interface ReviewPayload {
+  restaurantId: number
+  rating: number
+  comment?: string
+}
+ 
 export interface ReviewResponse {
   id: number
   userId: number

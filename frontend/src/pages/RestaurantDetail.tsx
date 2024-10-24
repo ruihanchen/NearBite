@@ -1,10 +1,10 @@
-import { useState, useEffect, FormEvent } from 'react'
+import { useState, FormEvent } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import toast from 'react-hot-toast'
 import { useAuth } from '../context/AuthContext'
 import { useCart } from '../context/CartContext'
-import client, { getErrorMessage } from '../api/client'
-import type { RestaurantResponse, MenuItemResponse, ReviewResponse } from '../api/types'
+import { getErrorMessage } from '../api/client'
+import { useRestaurantDetail, useIsFavorited, useToggleFavorite, useSubmitReview } from '../hooks/queries'
 import { DEFAULT_CENTER } from '../constants/location'
 import styles from './RestaurantDetail.module.css'
 import Spinner from '../components/Spinner'
@@ -28,59 +28,15 @@ export default function RestaurantDetail() {
   const { user } = useAuth()
   const { addToCart } = useCart()
   const navigate = useNavigate()
-  const [restaurant, setRestaurant] = useState<RestaurantResponse | null>(null)
-  const [menuItems, setMenuItems] = useState<MenuItemResponse[]>([])
-  const [reviews, setReviews] = useState<ReviewResponse[]>([])
-  const [loading, setLoading] = useState(true)
-  const [addedItems, setAddedItems] = useState<Record<number, boolean>>({})
-  const [isFavorited, setIsFavorited] = useState(false)
  
+  const { data, isLoading } = useRestaurantDetail(id!)
+  const { data: isFavorited = false } = useIsFavorited(id!, !!user)
+  const toggleFavorite = useToggleFavorite()
+  const submitReview = useSubmitReview(id!)
+ 
+  const [addedItems, setAddedItems] = useState<Record<number, boolean>>({})
   const [rating, setRating] = useState(0)
   const [comment, setComment] = useState('')
-  const [submitting, setSubmitting] = useState(false)
- 
-  useEffect(() => {
-    fetchData()
-  }, [id])
- 
-  useEffect(() => {
-    if (user) checkFavorite()
-  }, [user, id])
- 
-  const fetchData = async () => {
-    try {
-      const [restRes, menuRes, reviewRes] = await Promise.all([
-        client.get<RestaurantResponse>(`/restaurants/${id}`),
-        client.get<MenuItemResponse[]>(`/menu/restaurant/${id}`),
-        client.get<ReviewResponse[]>(`/reviews/restaurant/${id}`),
-      ])
-      setRestaurant(restRes.data)
-      setMenuItems(menuRes.data)
-      setReviews(reviewRes.data)
-    } catch (err) {
-      console.error('Failed to load restaurant', err)
-    } finally {
-      setLoading(false)
-    }
-  }
- 
-  const checkFavorite = async () => {
-    try {
-      const res = await client.get<{ favorited: boolean }>(`/favorites/${id}`)
-      setIsFavorited(res.data.favorited)
-    } catch {
-      // not logged in or error (ignore)
-    }
-  }
- 
-  const handleToggleFavorite = async () => {
-    try {
-      const res = await client.post<{ favorited: boolean }>(`/favorites/${id}`)
-      setIsFavorited(res.data.favorited)
-    } catch (err) {
-      console.error('Failed to toggle favorite', err)
-    }
-  }
  
   const handleAddToCart = async (menuItemId: number) => {
     if (!user) {
@@ -94,38 +50,35 @@ export default function RestaurantDetail() {
       setTimeout(() => {
         setAddedItems((prev) => ({ ...prev, [menuItemId]: false }))
       }, 2000)
-    } catch (err) {
+    } catch (err: unknown) {
       toast.error(getErrorMessage(err))
     }
   }
  
-  const handleSubmitReview = async (e: FormEvent) => {
+  const handleSubmitReview = (e: FormEvent) => {
     e.preventDefault()
     if (rating === 0) {
       toast.error('Please select a rating')
       return
     }
  
-    setSubmitting(true)
-    try {
-      const res = await client.post<ReviewResponse>('/reviews', {
-        restaurantId: Number(id),
-        rating,
-        comment,
-      })
-      setReviews((prev) => [res.data, ...prev])
-      setRating(0)
-      setComment('')
-      toast.success('Review posted!')
-    } catch (err) {
-      toast.error(getErrorMessage(err))
-    } finally {
-      setSubmitting(false)
-    }
+    submitReview.mutate(
+      { restaurantId: Number(id), rating, comment: comment || undefined },
+      {
+        onSuccess: () => {
+          setRating(0)
+          setComment('')
+          toast.success('Review posted!')
+        },
+        onError: (err) => toast.error(getErrorMessage(err)),
+      },
+    )
   }
  
-  if (loading) return <Spinner />
-  if (!restaurant) return <div className={styles.loading}>Restaurant not found</div>
+  if (isLoading) return <Spinner />
+  if (!data?.restaurant) return <div className={styles.loading}>Restaurant not found</div>
+ 
+  const { restaurant, menuItems, reviews } = data
  
   const distance = haversine(
     DEFAULT_CENTER[0],
@@ -141,7 +94,7 @@ export default function RestaurantDetail() {
         <div className={styles.titleRow}>
           <h1>{restaurant.name}</h1>
           {user && (
-            <button className={styles.heartBtn} onClick={handleToggleFavorite}>
+            <button className={styles.heartBtn} onClick={() => toggleFavorite.mutate(Number(id))}>
               {isFavorited ? '♥' : '♡'}
             </button>
           )}
@@ -206,8 +159,8 @@ export default function RestaurantDetail() {
             className={styles.commentInput}
             rows={3}
           />
-          <button type="submit" className={styles.submitReview} disabled={submitting}>
-            {submitting ? 'Posting...' : 'Post Review'}
+          <button type="submit" className={styles.submitReview} disabled={submitReview.isPending}>
+            {submitReview.isPending ? 'Posting...' : 'Post Review'}
           </button>
         </form>
       )}

@@ -1,18 +1,21 @@
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
 import toast from 'react-hot-toast'
+import { useQueryClient } from '@tanstack/react-query'
 import { useAuth } from '../context/AuthContext'
 import { useCart } from '../context/CartContext'
 import client, { getErrorMessage } from '../api/client'
-import type { BalanceResponse } from '../api/types'
+import { useBalance, useTopUp } from '../hooks/queries'
 import styles from './Cart.module.css'
 
 export default function Cart() {
     const { user } = useAuth()
     const { cartItems, isUpdating, updateQuantity, removeFromCart, clearCart } = useCart()
+    const { data: balance = null } = useBalance()
+    const topUp = useTopUp()
+    const queryClient = useQueryClient()
     const [deliveryAddress, setDeliveryAddress] = useState('')
     const [placing, setPlacing] = useState(false)
-    const [balance, setBalance] = useState<number | null>(null)
     const [showTopUp, setShowTopUp] = useState(false)
     const [customAmount, setCustomAmount] = useState('')
     const navigate = useNavigate()
@@ -26,19 +29,6 @@ export default function Cart() {
         localStorage.setItem(orderKeyStorage, key)
         return key
     })
-
-    useEffect(() => {
-        fetchBalance()
-    }, [])
-
-    const fetchBalance = async () => {
-        try {
-            const res = await client.get<BalanceResponse>('/wallet/balance')
-            setBalance(res.data.balance)
-        } catch (err: unknown) {
-            console.error('Failed to fetch balance', err)
-        }
-    }
 
     const total = cartItems.reduce(
         (sum, item) => sum + item.price * item.quantity, 0,
@@ -58,16 +48,15 @@ export default function Cart() {
         }
     }
 
-    const handleTopUp = async (amount: number) => {
-        try {
-            const res = await client.post<BalanceResponse>('/wallet/topup', { amount })
-            setBalance(res.data.balance)
-            setShowTopUp(false)
-            setCustomAmount('')
-            toast.success(`Added $${amount} to balance`)
-        } catch (err: unknown) {
-            toast.error(getErrorMessage(err))
-        }
+    const handleTopUp = (amount: number) => {
+        topUp.mutate(amount, {
+            onSuccess: () => {
+                setShowTopUp(false)
+                setCustomAmount('')
+                toast.success(`Added $${amount} to balance`)
+            },
+            onError: (err) => toast.error(getErrorMessage(err)),
+        })
     }
 
     const handleCustomTopUp = () => {
@@ -93,8 +82,10 @@ export default function Cart() {
         try {
             await client.post('/orders', { deliveryAddress, idempotencyKey })
             localStorage.removeItem(orderKeyStorage)
-            await clearCart()
-            await fetchBalance()
+            // order already succeeded; failure here is harmless, backend listener clears on its own
+            clearCart().catch(() => {})
+            queryClient.invalidateQueries({ queryKey: ['balance'] })
+            queryClient.invalidateQueries({ queryKey: ['orders', 'user'] })
             toast.success('Order placed!')
             navigate('/orders')
         } catch (err: unknown) {

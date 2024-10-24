@@ -1,15 +1,14 @@
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import { MapContainer, TileLayer, Marker, Popup } from 'react-leaflet'
 import { Link } from 'react-router-dom'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import { useAuth } from '../context/AuthContext'
-import client from '../api/client'
-import type { RestaurantResponse } from '../api/types'
+import { useNearbyRestaurants, useFavoriteIds, useToggleFavorite } from '../hooks/queries'
 import RestaurantCard from '../components/RestaurantCard'
 import Spinner from '../components/Spinner'
 import styles from './Home.module.css'
-import { DEFAULT_CENTER, DEFAULT_RADIUS } from '../constants/location'
+import { DEFAULT_CENTER } from '../constants/location'
  
 import markerIcon2x from 'leaflet/dist/images/marker-icon-2x.png'
 import markerIcon from 'leaflet/dist/images/marker-icon.png'
@@ -30,58 +29,12 @@ const CUISINE_OPTIONS = [
  
 export default function Home() {
   const { user } = useAuth()
-  const [restaurants, setRestaurants] = useState<RestaurantResponse[]>([])
-  const [favoriteIds, setFavoriteIds] = useState<Set<number>>(new Set())
-  const [loading, setLoading] = useState(true)
+  const { data: restaurants = [], isLoading } = useNearbyRestaurants()
+  const { data: favoriteIds = new Set<number>() } = useFavoriteIds(!!user)
+  const toggleFavorite = useToggleFavorite()
+ 
   const [searchQuery, setSearchQuery] = useState('')
   const [cuisineFilter, setCuisineFilter] = useState('ALL')
- 
-  useEffect(() => {
-    fetchNearby()
-  }, [])
- 
-  useEffect(() => {
-    if (user) fetchFavorites()
-  }, [user])
- 
-  const fetchNearby = async () => {
-    try {
-      const res = await client.get<RestaurantResponse[]>('/restaurants/nearby', {
-        params: { lat: DEFAULT_CENTER[0], lng: DEFAULT_CENTER[1], radius: DEFAULT_RADIUS },
-      })
-      setRestaurants(res.data)
-    } catch (err) {
-      console.error('Failed to fetch restaurants', err)
-    } finally {
-      setLoading(false)
-    }
-  }
- 
-  const fetchFavorites = async () => {
-    try {
-      const res = await client.get<number[]>('/favorites')
-      setFavoriteIds(new Set(res.data))
-    } catch (err) {
-      console.error('Failed to fetch favorites', err)
-    }
-  }
- 
-  const handleToggleFavorite = async (restaurantId: number) => {
-    try {
-      const res = await client.post<{ favorited: boolean }>(`/favorites/${restaurantId}`)
-      setFavoriteIds((prev) => {
-        const next = new Set(prev)
-        if (res.data.favorited) {
-          next.add(restaurantId)
-        } else {
-          next.delete(restaurantId)
-        }
-        return next
-      })
-    } catch (err) {
-      console.error('Failed to toggle favorite', err)
-    }
-  }
  
   const filtered = restaurants.filter((r) => {
     const matchesCuisine = cuisineFilter === 'ALL' || r.cuisineType === cuisineFilter
@@ -142,7 +95,7 @@ export default function Home() {
           </div>
         </div>
  
-        {loading ? (
+        {isLoading ? (
           <Spinner />
         ) : filtered.length === 0 ? (
           <p className={styles.noResults}>No restaurants found matching your search</p>
@@ -153,7 +106,7 @@ export default function Home() {
                 key={r.id}
                 restaurant={r}
                 isFavorited={favoriteIds.has(r.id)}
-                onToggleFavorite={user ? handleToggleFavorite : null}
+                onToggleFavorite={user ? (id) => toggleFavorite.mutate(id) : null}
               />
             ))}
           </div>
