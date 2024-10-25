@@ -32,7 +32,7 @@ graph LR
 |---|---|
 | Backend | Java 17, Spring Boot 3.2, Spring Security, jjwt 0.12 |
 | Database | PostgreSQL 14, Flyway migrations, Redis 6.2 |
-| Frontend | React 18, TypeScript 5, Vite 5, Leaflet, react-hot-toast |
+| Frontend | React 18, TypeScript 5, Vite 5, React Query, Tailwind CSS, Leaflet, react-hot-toast |
 | Testing | JUnit 5, Testcontainers, Vitest, Testing Library |
 | Infra | Docker, GitHub Actions CI |
 
@@ -69,7 +69,7 @@ The app starts with 16 seed restaurants around Berkeley, pre-loaded menus, and t
 
 **RuntimeException → custom exceptions.** V1 threw `RuntimeException` for everything. Business errors, auth failures, validation problems. The frontend couldn't tell "your balance is too low" from "the server crashed." My first PR at work got rejected for exactly this. V2 has `BadRequestException`, `ForbiddenException`, `ConflictException`, all caught by a single `@ControllerAdvice` that returns consistent JSON error responses.
 
-**ddl-auto=update → Flyway.** V1 let Hibernate manage the schema. After using managed migrations at work for two years, `ddl-auto=update` on a personal project felt wrong. V2 has four versioned migrations (`V1__init_schema.sql` through `V4__add_indexes_and_constraints.sql`) and runs `ddl-auto=validate` so Hibernate only checks, never modifies.
+**ddl-auto=update → Flyway.** V1 let Hibernate manage the schema. After using managed migrations at work for two years, `ddl-auto=update` on a personal project felt wrong. V2 has six versioned migrations (`V1__init_schema.sql` through `V6__fix_order_total_precision.sql`) and runs `ddl-auto=validate` so Hibernate only checks, never modifies.
 
 **3 unit tests → 41 tests with Testcontainers.** V1 had basic unit tests for distance math and order status transitions, but nothing that hit real infrastructure. V2 has 34 backend tests and 7 frontend tests. The backend suite includes integration tests with Testcontainers hitting real Postgres and Redis. The backend suite includes integration tests with Testcontainers hitting real Postgres and Redis. One test throws 10 concurrent orders at the same user balance to prove the optimistic lock holds and the CHECK constraint prevents overdraft. Not chasing coverage numbers. Every test exists because it caught something.
 
