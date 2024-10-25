@@ -6,7 +6,6 @@ import { useAuth } from '../context/AuthContext'
 import { useCart } from '../context/CartContext'
 import client, { getErrorMessage } from '../api/client'
 import { useBalance, useTopUp } from '../hooks/queries'
-import styles from './Cart.module.css'
 
 export default function Cart() {
     const { user } = useAuth()
@@ -30,10 +29,7 @@ export default function Cart() {
         return key
     })
 
-    const total = cartItems.reduce(
-        (sum, item) => sum + item.price * item.quantity, 0,
-    )
-
+    const total = cartItems.reduce((sum, item) => sum + item.price * item.quantity, 0)
     const insufficientBalance = balance !== null && balance < total
 
     const handleQuantityChange = async (menuItemId: number, newQuantity: number) => {
@@ -97,45 +93,47 @@ export default function Cart() {
 
     if (cartItems.length === 0) {
         return (
-            <div className={styles.empty}>
-                <div className={styles.emptyIcon}>🛒</div>
-                <h2>Your cart is empty</h2>
-                <p>Browse restaurants and add some food!</p>
-                <Link to="/" className={styles.browseBtn}>Browse Restaurants</Link>
+            <div className="text-center py-16 px-8">
+                <div className="text-5xl mb-3">🛒</div>
+                <h2 className="text-xl font-semibold text-stone-800 mb-2">Your cart is empty</h2>
+                <p className="text-stone-400 mb-6">Browse restaurants and add some food!</p>
+                <Link to="/" className="inline-block px-6 py-2.5 bg-orange-600 text-white rounded font-semibold no-underline hover:bg-orange-700 transition-colors">
+                    Browse Restaurants
+                </Link>
             </div>
         )
     }
 
     return (
-        <div className={styles.container}>
-            <h2>Your Cart</h2>
+        <div className="max-w-xl mx-auto p-6">
+            <h2 className="text-xl font-semibold text-stone-800 mb-4">Your Cart</h2>
 
-            <div className={styles.items}>
+            <div className="flex flex-col gap-3 mb-6">
                 {cartItems.map((item) => (
-                    <div key={item.menuItemId} className={styles.item}>
-                        <div className={styles.itemInfo}>
-                            <h3>{item.name}</h3>
-                            <span className={styles.unitPrice}>${item.price.toFixed(2)} each</span>
+                    <div key={item.menuItemId} className="flex justify-between items-center p-4 bg-white rounded-lg shadow-card">
+                        <div>
+                            <h3 className="font-semibold text-stone-800">{item.name}</h3>
+                            <span className="text-stone-400 text-sm">${item.price.toFixed(2)} each</span>
                         </div>
-                        <div className={styles.itemRight}>
-                            <div className={styles.qtyControls}>
+                        <div className="flex items-center gap-4">
+                            <div className="flex items-center gap-2">
                                 <button
-                                    className={styles.qtyBtn}
                                     disabled={isUpdating}
                                     onClick={() => handleQuantityChange(item.menuItemId, item.quantity - 1)}
+                                    className="w-7 h-7 border border-stone-300 rounded bg-white flex items-center justify-center cursor-pointer text-base transition-colors hover:border-orange-600 hover:text-orange-600 active:scale-95"
                                 >
                                     −
                                 </button>
-                                <span className={styles.qty}>{item.quantity}</span>
+                                <span className="min-w-[20px] text-center font-semibold">{item.quantity}</span>
                                 <button
-                                    className={styles.qtyBtn}
                                     disabled={isUpdating}
                                     onClick={() => handleQuantityChange(item.menuItemId, item.quantity + 1)}
+                                    className="w-7 h-7 border border-stone-300 rounded bg-white flex items-center justify-center cursor-pointer text-base transition-colors hover:border-orange-600 hover:text-orange-600 active:scale-95"
                                 >
                                     +
                                 </button>
                             </div>
-                            <span className={styles.subtotal}>
+                            <span className="font-semibold text-stone-800 min-w-[60px] text-right">
                 ${(item.price * item.quantity).toFixed(2)}
               </span>
                         </div>
@@ -143,14 +141,14 @@ export default function Cart() {
                 ))}
             </div>
 
-            <div className={styles.footer}>
-                <div className={styles.totalRow}>
-                    <span className={styles.total}>Total: <strong>${total.toFixed(2)}</strong></span>
-                    <span className={styles.balance}>
+            <div className="border-t border-stone-200 pt-4">
+                <div className="flex justify-between items-center mb-4">
+                    <span className="text-lg text-stone-800">Total: <strong>${total.toFixed(2)}</strong></span>
+                    <span className="text-sm text-stone-500 flex items-center gap-2">
             Balance: ${balance !== null ? balance.toFixed(2) : '...'}
                         <button
-                            className={styles.topUpToggle}
                             onClick={() => setShowTopUp(!showTopUp)}
+                            className="px-2 py-0.5 bg-teal-600 text-white border-none rounded text-xs cursor-pointer hover:bg-teal-700 transition-colors"
                         >
               Top Up
             </button>
@@ -158,35 +156,36 @@ export default function Cart() {
                 </div>
 
                 {insufficientBalance && (
-                    <div className={styles.warning}>
+                    <div className="bg-rose-50 text-rose-700 px-3 py-2 rounded text-sm mb-3">
                         Insufficient balance. Please top up to place your order.
                     </div>
                 )}
 
                 {showTopUp && (
-                    <div className={styles.topUpSection}>
-                        <div className={styles.presetAmounts}>
+                    <div className="bg-stone-50 p-3 rounded-lg mb-4">
+                        <div className="flex gap-2 mb-2">
                             {[20, 50, 100].map((amt) => (
                                 <button
                                     key={amt}
-                                    className={styles.presetBtn}
                                     onClick={() => handleTopUp(amt)}
+                                    className="flex-1 py-2 bg-white border border-teal-600 text-teal-600 rounded font-semibold cursor-pointer transition-colors hover:bg-teal-600 hover:text-white"
                                 >
                                     +${amt}
                                 </button>
                             ))}
                         </div>
-                        <div className={styles.customTopUp}>
+                        <div className="flex gap-2">
                             <input
                                 type="number"
                                 placeholder="Custom amount (max $200)"
+                                aria-label="Custom top-up amount"
                                 value={customAmount}
                                 onChange={(e) => setCustomAmount(e.target.value)}
-                                className={styles.customInput}
+                                className="flex-1 px-3 py-2 border border-stone-300 rounded text-sm"
                                 min="1"
                                 max="200"
                             />
-                            <button className={styles.customBtn} onClick={handleCustomTopUp}>
+                            <button onClick={handleCustomTopUp} className="px-4 py-2 bg-teal-600 text-white border-none rounded cursor-pointer hover:bg-teal-700">
                                 Add
                             </button>
                         </div>
@@ -196,15 +195,16 @@ export default function Cart() {
                 <input
                     type="text"
                     placeholder="Delivery address"
+                    aria-label="Delivery address"
                     value={deliveryAddress}
                     onChange={(e) => setDeliveryAddress(e.target.value)}
-                    className={styles.addressInput}
+                    className="w-full px-3 py-2.5 border border-stone-300 rounded text-sm mb-3 focus:outline-none focus:border-orange-600 transition-colors"
                 />
 
                 <button
-                    className={styles.orderBtn}
                     onClick={handlePlaceOrder}
                     disabled={placing || insufficientBalance}
+                    className="w-full py-3 bg-orange-600 text-white border-none rounded font-medium text-base cursor-pointer transition-colors hover:bg-orange-700 active:scale-[0.98] disabled:bg-stone-300 disabled:cursor-not-allowed disabled:transform-none"
                 >
                     {placing ? 'Placing...' : insufficientBalance ? 'Insufficient Balance' : 'Place Order'}
                 </button>

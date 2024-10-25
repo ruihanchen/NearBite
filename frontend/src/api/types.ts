@@ -1,3 +1,4 @@
+// no codegen — backend DTO changes won't surface at compile time, must sync manually
 export interface LoginResponse {
   token: string
   tokenType: string

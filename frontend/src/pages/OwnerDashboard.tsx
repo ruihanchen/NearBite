@@ -11,8 +11,7 @@ import {
   useDeleteMenuItem,
 } from '../hooks/queries'
 import type { MenuItemResponse } from '../api/types'
-import { STATUS_COLORS } from '../constants/order'
-import styles from './OwnerDashboard.module.css'
+import { STATUS_BADGE } from '../constants/order'
 import Spinner from '../components/Spinner'
  
 const PLATFORM_FEE_RATE = 0.15
@@ -55,7 +54,6 @@ export default function OwnerDashboard() {
   const handleUpdateStatus = (orderId: number) => {
     const newStatus = selectedStatus[orderId]
     if (!newStatus) return
- 
     updateStatus.mutate(
       { orderId, status: newStatus },
       {
@@ -140,119 +138,105 @@ export default function OwnerDashboard() {
  
   if (!restaurant) {
     return (
-      <div className={styles.loading}>
-        <h2>No restaurant found</h2>
+      <div className="text-center py-12 text-stone-500">
+        <h2 className="text-xl font-semibold text-stone-800 mb-2">No restaurant found</h2>
         <p>Create a restaurant first to see your dashboard.</p>
       </div>
     )
   }
  
   return (
-    <div className={styles.container}>
-      <div className={styles.header}>
-        <h1>{restaurant.name}</h1>
+    <div className="max-w-3xl mx-auto p-6">
+      <div className="mb-6">
+        <h1 className="text-2xl font-bold text-stone-800">{restaurant.name}</h1>
         {restaurant.cuisineType && (
-          <span className={styles.cuisine}>{restaurant.cuisineType}</span>
+          <span className="inline-block bg-stone-100 px-2.5 py-0.5 rounded text-sm text-stone-500 mt-1">
+            {restaurant.cuisineType}
+          </span>
         )}
       </div>
- 
-      <div className={styles.earningsCard}>
-        <div className={styles.earningsRow}>
-          <div className={styles.earningStat}>
-            <span className={styles.earningLabel}>Completed Orders</span>
-            <span className={styles.earningValue}>{deliveredOrders.length}</span>
-          </div>
-          <div className={styles.earningStat}>
-            <span className={styles.earningLabel}>Gross Revenue</span>
-            <span className={styles.earningValue}>${grossRevenue.toFixed(2)}</span>
-          </div>
-          <div className={styles.earningStat}>
-            <span className={styles.earningLabel}>Platform Fee (15%)</span>
-            <span className={styles.earningValueFee}>-${platformFee.toFixed(2)}</span>
-          </div>
-          <div className={styles.earningStat}>
-            <span className={styles.earningLabel}>Net Earnings</span>
-            <span className={styles.earningValueNet}>${netEarnings.toFixed(2)}</span>
-          </div>
+
+      <div className="bg-white rounded-lg shadow-card p-5 mb-6">
+        <div className="flex justify-between">
+          {[
+            { label: 'Completed Orders', value: String(deliveredOrders.length), color: 'text-stone-800' },
+            { label: 'Gross Revenue', value: `$${grossRevenue.toFixed(2)}`, color: 'text-stone-800' },
+            { label: 'Platform Fee (15%)', value: `-$${platformFee.toFixed(2)}`, color: 'text-orange-600' },
+            { label: 'Net Earnings', value: `$${netEarnings.toFixed(2)}`, color: 'text-teal-600 font-bold' },
+          ].map(({ label, value, color }) => (
+            <div key={label} className="flex flex-col items-center">
+              <span className="text-xs text-stone-400 mb-1">{label}</span>
+              <span className={`text-lg font-semibold ${color}`}>{value}</span>
+            </div>
+          ))}
         </div>
       </div>
- 
-      <div className={styles.tabs}>
-        <button
-          className={`${styles.tab} ${activeTab === 'orders' ? styles.tabActive : ''}`}
-          onClick={() => setActiveTab('orders')}
-        >
-          Orders ({orders.length})
-        </button>
-        <button
-          className={`${styles.tab} ${activeTab === 'menu' ? styles.tabActive : ''}`}
-          onClick={() => setActiveTab('menu')}
-        >
-          Menu ({menuItems.length})
-        </button>
+
+      <div className="flex border-b-2 border-stone-200 mb-6">
+        {(['orders', 'menu'] as const).map((tab) => (
+          <button
+            key={tab}
+            onClick={() => setActiveTab(tab)}
+            className={`px-5 py-2 bg-transparent border-none text-sm cursor-pointer border-b-2 -mb-[2px] transition-colors ${
+              activeTab === tab
+                ? 'text-orange-600 border-orange-600 font-semibold'
+                : 'text-stone-400 border-transparent'
+            }`}
+          >
+            {tab === 'orders' ? `Orders (${orders.length})` : `Menu (${menuItems.length})`}
+          </button>
+        ))}
       </div>
- 
+
       {activeTab === 'orders' && (
         <>
           {orders.length === 0 ? (
-            <p className={styles.empty}>No orders yet</p>
+            <p className="text-stone-400 py-8">No orders yet</p>
           ) : (
-            <div className={styles.orderList}>
+            <div className="flex flex-col gap-4">
               {orders.map((order) => (
-                <div key={order.id} className={styles.orderCard}>
-                  <div className={styles.orderHeader}>
+                <div key={order.id} className="bg-white rounded-lg shadow-card p-5">
+                  <div className="flex justify-between items-start mb-3">
                     <div>
-                      <h3>Order #{order.id}</h3>
-                      <span className={styles.orderTime}>
-                        {new Date(order.orderTime).toLocaleString()}
-                      </span>
+                      <h3 className="font-semibold text-stone-800">Order #{order.id}</h3>
+                      <span className="text-stone-400 text-xs">{new Date(order.orderTime).toLocaleString()}</span>
                     </div>
-                    <span
-                      className={styles.status}
-                      style={{ background: STATUS_COLORS[order.status] || '#95a5a6' }}
-                    >
+                    <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${STATUS_BADGE[order.status] || 'bg-stone-100 text-stone-600'}`}>
                       {order.status.replace(/_/g, ' ')}
                     </span>
                   </div>
  
-                  <div className={styles.items}>
+                  <div className="border-t border-b border-stone-100 py-2 mb-2">
                     {order.items.map((item, i) => (
-                      <div key={i} className={styles.orderItem}>
-                        <span>{item.name} × {item.quantity}</span>
+                      <div key={i} className="flex justify-between py-0.5 text-stone-500 text-sm">
+                        <span>{item.name} &times; {item.quantity}</span>
                         <span>${(item.price * item.quantity).toFixed(2)}</span>
                       </div>
                     ))}
                   </div>
  
-                  <div className={styles.orderFooter}>
+                  <div className="flex justify-between items-center">
                     <div>
-                      <span className={styles.address}>Deliver to: {order.deliveryAddress}</span>
-                      <span className={styles.total}>${order.totalAmount.toFixed(2)}</span>
+                      <span className="text-stone-400 text-sm mr-4">Deliver to: {order.deliveryAddress}</span>
+                      <span className="font-semibold text-stone-800">${order.totalAmount.toFixed(2)}</span>
                     </div>
  
                     {order.validTransitions.length > 0 && (
-                      <div className={styles.statusControls}>
+                      <div className="flex items-center gap-2">
                         <select
                           value={selectedStatus[order.id] || ''}
-                          onChange={(e) =>
-                            setSelectedStatus((prev) => ({
-                              ...prev,
-                              [order.id]: e.target.value,
-                            }))
-                          }
-                          className={styles.statusSelect}
+                          onChange={(e) => setSelectedStatus((prev) => ({ ...prev, [order.id]: e.target.value }))}
+                          className="px-2 py-1 border border-stone-300 rounded text-sm"
                         >
                           <option value="">Change status...</option>
                           {order.validTransitions.map((s) => (
-                            <option key={s} value={s}>
-                              {s.replace(/_/g, ' ')}
-                            </option>
+                            <option key={s} value={s}>{s.replace(/_/g, ' ')}</option>
                           ))}
                         </select>
                         <button
-                          className={styles.updateBtn}
                           onClick={() => handleUpdateStatus(order.id)}
                           disabled={!selectedStatus[order.id]}
+                          className="px-3 py-1 bg-blue-600 text-white border-none rounded text-sm cursor-pointer hover:bg-blue-700 disabled:bg-stone-300 disabled:cursor-not-allowed"
                         >
                           Update
                         </button>
@@ -265,77 +249,85 @@ export default function OwnerDashboard() {
           )}
         </>
       )}
- 
+
       {activeTab === 'menu' && (
         <>
           <button
-            className={styles.addItemBtn}
             onClick={() => { resetMenuForm(); setShowMenuForm(true) }}
+            className="px-4 py-2 bg-teal-600 text-white border-none rounded cursor-pointer mb-4 hover:bg-teal-700 transition-colors"
           >
             + Add Menu Item
           </button>
  
           {showMenuForm && (
-            <form onSubmit={handleMenuSubmit} className={styles.menuForm}>
-              <h3>{editingItem ? 'Edit Item' : 'New Item'}</h3>
+            <form onSubmit={handleMenuSubmit} className="bg-stone-50 p-4 rounded-lg mb-6">
+              <h3 className="font-semibold text-stone-800 mb-3">{editingItem ? 'Edit Item' : 'New Item'}</h3>
               <input
                 type="text"
                 placeholder="Item name"
+                aria-label="Item name"
                 value={menuForm.name}
                 onChange={(e) => setMenuForm((prev) => ({ ...prev, name: e.target.value }))}
-                className={styles.formInput}
+                className="w-full px-3 py-2 border border-stone-300 rounded text-sm mb-2 focus:outline-none focus:border-orange-600"
                 required
               />
               <input
                 type="text"
                 placeholder="Description (optional)"
+                aria-label="Item description"
                 value={menuForm.description}
                 onChange={(e) => setMenuForm((prev) => ({ ...prev, description: e.target.value }))}
-                className={styles.formInput}
+                className="w-full px-3 py-2 border border-stone-300 rounded text-sm mb-2 focus:outline-none focus:border-orange-600"
               />
               <input
                 type="number"
                 step="0.01"
                 placeholder="Price"
+                aria-label="Item price"
                 value={menuForm.price}
                 onChange={(e) => setMenuForm((prev) => ({ ...prev, price: e.target.value }))}
-                className={styles.formInput}
+                className="w-full px-3 py-2 border border-stone-300 rounded text-sm mb-3 focus:outline-none focus:border-orange-600"
                 required
               />
-              <div className={styles.formActions}>
-                <button type="submit" className={styles.saveBtn} disabled={saving}>
+              <div className="flex gap-2">
+                <button type="submit" disabled={saving} className="px-4 py-2 bg-orange-600 text-white border-none rounded cursor-pointer hover:bg-orange-700 disabled:bg-stone-300">
                   {saving ? 'Saving...' : editingItem ? 'Save Changes' : 'Add Item'}
                 </button>
-                <button type="button" className={styles.cancelBtn} onClick={resetMenuForm}>
+                <button type="button" onClick={resetMenuForm} className="px-4 py-2 bg-transparent border border-stone-300 rounded cursor-pointer text-stone-500">
                   Cancel
                 </button>
               </div>
             </form>
           )}
  
-          <div className={styles.menuList}>
+          <div className="flex flex-col gap-3">
             {menuItems.map((item) => (
-              <div key={item.id} className={`${styles.menuCard} ${!item.available ? styles.unavailable : ''}`}>
-                <div className={styles.menuInfo}>
-                  <h3>{item.name}</h3>
-                  {item.description && <p>{item.description}</p>}
-                  <span className={styles.price}>${item.price.toFixed(2)}</span>
+              <div key={item.id} className={`flex justify-between items-center p-4 bg-white rounded-lg shadow-card ${!item.available ? 'opacity-50' : ''}`}>
+                <div>
+                  <h3 className="font-semibold text-stone-800">{item.name}</h3>
+                  {item.description && <p className="text-stone-500 text-sm">{item.description}</p>}
+                  <span className="font-semibold text-stone-700">${item.price.toFixed(2)}</span>
                 </div>
-                <div className={styles.menuActions}>
+                <div className="flex items-center gap-2">
                   <button
-                    className={`${styles.availToggle} ${item.available ? styles.toggleOn : styles.toggleOff}`}
                     onClick={() => handleToggleAvailable(item)}
                     disabled={togglingId === item.id}
+                    className={`px-2 py-1 border-none rounded text-xs cursor-pointer ${
+                      item.available ? 'bg-teal-50 text-teal-700' : 'bg-rose-50 text-rose-600'
+                    }`}
                   >
                     {item.available ? 'Available' : 'Unavailable'}
                   </button>
-                  <button className={styles.editBtn} onClick={() => handleEditClick(item)}>
+                  <button
+                    onClick={() => handleEditClick(item)}
+                    className="px-2 py-1 bg-transparent border border-blue-600 text-blue-600 rounded text-xs cursor-pointer hover:bg-blue-600 hover:text-white"
+                  >
                     Edit
                   </button>
                   <button
-                    className={styles.deleteBtn}
                     onClick={() => handleDeleteItem(item.id)}
                     disabled={deletingId === item.id}
+                    className="px-2 py-1 bg-transparent border border-rose-500 text-rose-500 rounded text-xs cursor-pointer hover:bg-rose-500 hover:text-white"
                   >
                     Delete
                   </button>

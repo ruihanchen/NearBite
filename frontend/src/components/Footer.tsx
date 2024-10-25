@@ -1,9 +1,7 @@
-import styles from './Footer.module.css'
- 
 export default function Footer() {
   return (
-    <footer className={styles.footer}>
-      <span>NearBite © 2024 · Berkeley, CA</span>
+    <footer className="text-center py-6 px-8 mt-auto border-t border-stone-200 text-stone-400 text-sm">
+      NearBite &copy; 2024 &middot; Berkeley, CA
     </footer>
   )
 }

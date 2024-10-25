@@ -16,7 +16,6 @@ import OrderHistory from './pages/OrderHistory'
 import OwnerDashboard from './pages/OwnerDashboard'
 import Favorites from './pages/Favorites'
 import NotFound from './pages/NotFound'
-import './App.css'
  
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -35,7 +34,7 @@ function App() {
         <AuthProvider>
           <CartProvider>
             <ErrorBoundary>
-              <div className="App">
+              <div className="min-h-screen flex flex-col bg-stone-50">
                 <Navbar />
                 <Routes>
                   <Route path="/" element={<Home />} />
