@@ -2,7 +2,6 @@ package com.chendev.nearbite.service;
 
 import com.chendev.nearbite.dto.request.MenuItemRequest;
 import com.chendev.nearbite.dto.response.MenuItemResponse;
-import com.chendev.nearbite.exception.BadRequestException;
 import com.chendev.nearbite.exception.ConflictException;
 import com.chendev.nearbite.exception.ForbiddenException;
 import com.chendev.nearbite.exception.ResourceNotFoundException;
@@ -37,9 +36,7 @@ public class MenuService {
 
     @Transactional
     public MenuItemResponse addMenuItem(MenuItemRequest request, Long ownerId) {
-        if (request.getRestaurantId() == null) {
-            throw new BadRequestException("Restaurant ID is required");
-        }
+        // @Valid on controller handles @NotNull for restaurantId
 
         Restaurant restaurant = restaurantRepository.findById(request.getRestaurantId())
                 .orElseThrow(() -> new ResourceNotFoundException("Restaurant not found"));
@@ -75,7 +72,7 @@ public class MenuService {
     }
 
     private MenuItem findItemAndCheckOwnership(Long itemId, Long ownerId) {
-        MenuItem item = menuItemRepository.findById(itemId)
+        MenuItem item = menuItemRepository.findWithOwnerById(itemId)
                 .orElseThrow(() -> new ResourceNotFoundException("Menu item not found with id: " + itemId));
 
         if (item.getRestaurant().getOwner() == null ||

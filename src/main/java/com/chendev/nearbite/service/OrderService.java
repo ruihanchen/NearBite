@@ -81,11 +81,11 @@ public class OrderService {
                 User user = userRepository.findById(userId)
                         .orElseThrow(() -> new ResourceNotFoundException("User not found"));
 
-                // batch load all menu items instead of one-by-one
+                // batch load with restaurant eager-fetched to avoid N+1
                 List<Long> menuItemIds = cartItems.stream()
                         .map(CartItemResponse::menuItemId)
                         .toList();
-                Map<Long, MenuItem> menuItemMap = menuItemRepository.findAllById(menuItemIds)
+                Map<Long, MenuItem> menuItemMap = menuItemRepository.findAllByIdIn(menuItemIds)
                         .stream()
                         .collect(Collectors.toMap(MenuItem::getId, item -> item));
 
