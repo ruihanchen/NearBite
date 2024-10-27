@@ -55,7 +55,13 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     }
 
     private boolean isBlacklisted(String token) {
-        return Boolean.TRUE.equals(redisTemplate.hasKey("blacklist:" + token));
+        try {
+            return Boolean.TRUE.equals(redisTemplate.hasKey("blacklist:" + token));
+        } catch (Exception ex) {
+            // Redis down shouldn't block all authenticated requests, fail-open and log
+            log.warn("Redis unavailable for blacklist check: {}", ex.getMessage());
+            return false;
+        }
     }
 
     private String getTokenFromRequest(HttpServletRequest request) {
