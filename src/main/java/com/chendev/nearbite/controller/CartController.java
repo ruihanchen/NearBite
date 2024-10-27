@@ -6,11 +6,15 @@ import com.chendev.nearbite.security.UserPrincipal;
 import com.chendev.nearbite.service.CartService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import java.util.List;
 
+@Validated
 @RestController
 @RequestMapping("/api/cart")
 public class CartController {
@@ -36,7 +40,7 @@ public class CartController {
     @PutMapping("/update/{menuItemId}")
     public ResponseEntity<Void> updateQuantity(@AuthenticationPrincipal UserPrincipal currentUser,
                                                @PathVariable Long menuItemId,
-                                               @RequestParam int quantity) {
+                                               @RequestParam @Min(0) @Max(99) int quantity) {
         cartService.updateQuantity(currentUser.getId(), menuItemId, quantity);
         return ResponseEntity.noContent().build();
     }
