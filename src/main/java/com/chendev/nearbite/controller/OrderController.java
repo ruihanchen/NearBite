@@ -9,10 +9,14 @@ import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 
+@Validated
 @RestController
 @RequestMapping("/api/orders")
 public class OrderController {
@@ -33,8 +37,8 @@ public class OrderController {
     @GetMapping
     public ResponseEntity<Page<OrderResponse>> getMyOrders(
             @AuthenticationPrincipal UserPrincipal currentUser,
-            @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "20") int size) {
+            @RequestParam(defaultValue = "0") @Min(0) int page,
+            @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
         return ResponseEntity.ok(orderService.getUserOrders(currentUser.getId(), page, size));
     }
 
@@ -48,8 +52,8 @@ public class OrderController {
     public ResponseEntity<Page<OrderResponse>> getRestaurantOrders(
             @AuthenticationPrincipal UserPrincipal currentUser,
             @PathVariable Long restaurantId,
-            @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "50") int size) {
+            @RequestParam(defaultValue = "0") @Min(0) int page,
+            @RequestParam(defaultValue = "50") @Min(1) @Max(100) int size) {
         return ResponseEntity.ok(orderService.getRestaurantOrders(restaurantId, currentUser.getId(), page, size));
     }
 
