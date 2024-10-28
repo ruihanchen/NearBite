@@ -19,6 +19,9 @@ import java.util.stream.Collectors;
 public class CartService {
 
     private static final long CART_TTL_HOURS = 24;
+    private static final int MAX_ITEM_QUANTITY = 99;
+    private static final String QTY_LIMIT_MSG =
+            "Cart quantity cannot exceed " + MAX_ITEM_QUANTITY + " per item";
 
     private final RedisTemplate<String, String> redisTemplate;
     private final MenuItemRepository menuItemRepository;
@@ -29,32 +32,21 @@ public class CartService {
     }
 
     public void addToCart(Long userId, AddToCartRequest request) {
-        MenuItem item = menuItemRepository.findById(request.getMenuItemId())
-                .orElseThrow(() -> new ResourceNotFoundException("Menu item not found"));
+        if (!menuItemRepository.existsById(request.getMenuItemId())) {
+            throw new ResourceNotFoundException("Menu item not found");
+        }
+        // cross-restaurant validation is OrderService's job (restaurantCount check inside TX).
+        // frontend shows a confirm dialog for the common case.
 
         String cartKey = cartKey(userId);
+        String itemKey = request.getMenuItemId().toString();
 
-        // all items in cart must be from same restaurant
-        Map<Object, Object> existing = redisTemplate.opsForHash().entries(cartKey);
-        if (!existing.isEmpty()) {
-            Long firstItemId = Long.parseLong(existing.keySet().iterator().next().toString());
-            menuItemRepository.findById(firstItemId).ifPresent(existingItem -> {
-                if (!existingItem.getRestaurant().getId().equals(item.getRestaurant().getId())) {
-                    throw new BadRequestException("Can only order from one restaurant at a time. Clear your cart first.");
-                }
-            });
+        // HINCRBY is atomic, no lost updates under concurrent adds
+        Long newQty = redisTemplate.opsForHash().increment(cartKey, itemKey, request.getQuantity());
+        if (newQty != null && newQty > MAX_ITEM_QUANTITY) {
+            redisTemplate.opsForHash().increment(cartKey, itemKey, -request.getQuantity());
+            throw new BadRequestException(QTY_LIMIT_MSG);
         }
-
-        String itemIdStr = request.getMenuItemId().toString();
-
-        // if item already in cart, add to existing quantity
-        String existingQty = (String) redisTemplate.opsForHash().get(cartKey, itemIdStr);
-        int newQuantity = request.getQuantity();
-        if (existingQty != null) {
-            newQuantity += Integer.parseInt(existingQty);
-        }
-
-        redisTemplate.opsForHash().put(cartKey, itemIdStr, String.valueOf(newQuantity));
         redisTemplate.expire(cartKey, CART_TTL_HOURS, TimeUnit.HOURS);
     }
 
@@ -63,6 +55,7 @@ public class CartService {
         if (quantity <= 0) {
             redisTemplate.opsForHash().delete(cartKey, menuItemId.toString());
         } else {
+            enforceQuantityBound(quantity);
             redisTemplate.opsForHash().put(cartKey, menuItemId.toString(), String.valueOf(quantity));
         }
         redisTemplate.expire(cartKey, CART_TTL_HOURS, TimeUnit.HOURS);
@@ -105,6 +98,12 @@ public class CartService {
 
     public void clearCart(Long userId) {
         redisTemplate.delete(cartKey(userId));
+    }
+
+    private void enforceQuantityBound(int quantity) {
+        if (quantity > MAX_ITEM_QUANTITY) {
+            throw new BadRequestException(QTY_LIMIT_MSG);
+        }
     }
 
     private String cartKey(Long userId) {
