@@ -77,6 +77,8 @@ export interface CartItemResponse {
   price: number
   quantity: number
   imgUrl?: string
+  restaurantId: number
+  restaurantName: string
 }
  
 export interface OrderResponse {

@@ -7,6 +7,8 @@ public record CartItemResponse(
         String name,
         BigDecimal price,
         int quantity,
-        String imgUrl
+        String imgUrl,
+        Long restaurantId,
+        String restaurantName
 ) {
 }

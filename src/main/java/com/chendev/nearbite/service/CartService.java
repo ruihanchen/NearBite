@@ -73,11 +73,11 @@ public class CartService {
             return List.of();
         }
 
-        // batch load instead of one-by-one
+        // same as placeOrder: cartItem only has the ID, fetching individually would hit N+1 per getRestaurant()
         List<Long> menuItemIds = entries.keySet().stream()
                 .map(key -> Long.parseLong(key.toString()))
                 .toList();
-        Map<Long, MenuItem> itemMap = menuItemRepository.findAllById(menuItemIds).stream()
+        Map<Long, MenuItem> itemMap = menuItemRepository.findAllByIdIn(menuItemIds).stream()
                 .collect(Collectors.toMap(MenuItem::getId, item -> item));
 
         List<CartItemResponse> cartItems = new ArrayList<>();
@@ -90,7 +90,8 @@ public class CartService {
 
             int quantity = Integer.parseInt(entry.getValue().toString());
             cartItems.add(new CartItemResponse(
-                    item.getId(), item.getName(), item.getPrice(), quantity, item.getImgUrl()));
+                    item.getId(), item.getName(), item.getPrice(), quantity, item.getImgUrl(),
+                    item.getRestaurant().getId(), item.getRestaurant().getName()));
         }
 
         return cartItems;

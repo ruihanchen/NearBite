@@ -25,7 +25,7 @@ function haversine(lat1: number, lng1: number, lat2: number, lng2: number): numb
 export default function RestaurantDetail() {
   const { id } = useParams<{ id: string }>()
   const { user } = useAuth()
-  const { addToCart } = useCart()
+  const { addToCart, cartItems, clearCart } = useCart()
   const navigate = useNavigate()
  
   const { data, isLoading } = useRestaurantDetail(id!)
@@ -44,6 +44,13 @@ export default function RestaurantDetail() {
     }
  
     try {
+      if (cartItems.length > 0 && cartItems[0].restaurantId !== Number(id)) {
+        if (!window.confirm('Your cart has items from another restaurant. Clear cart and add this item?')) {
+          return
+        }
+        await clearCart()
+      }
+ 
       await addToCart(menuItemId, 1)
       setAddedItems((prev) => ({ ...prev, [menuItemId]: true }))
       setTimeout(() => {

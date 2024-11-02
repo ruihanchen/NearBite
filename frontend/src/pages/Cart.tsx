@@ -31,6 +31,7 @@ export default function Cart() {
 
     const total = cartItems.reduce((sum, item) => sum + item.price * item.quantity, 0)
     const insufficientBalance = balance !== null && balance < total
+    const isMixedCart = new Set(cartItems.map(i => i.restaurantId)).size > 1
 
     const handleQuantityChange = async (menuItemId: number, newQuantity: number) => {
         try {
@@ -39,6 +40,14 @@ export default function Cart() {
             } else {
                 await updateQuantity(menuItemId, newQuantity)
             }
+        } catch (err: unknown) {
+            toast.error(getErrorMessage(err))
+        }
+    }
+
+    const handleClearCart = async () => {
+        try {
+            await clearCart()
         } catch (err: unknown) {
             toast.error(getErrorMessage(err))
         }
@@ -106,7 +115,19 @@ export default function Cart() {
 
     return (
         <div className="max-w-xl mx-auto p-6">
-            <h2 className="text-xl font-semibold text-stone-800 mb-4">Your Cart</h2>
+            <h2 className="text-xl font-semibold text-stone-800 mb-1">Your Cart</h2>
+            {!isMixedCart && (
+                <p className="text-stone-500 text-sm mb-4">{cartItems[0].restaurantName}</p>
+            )}
+
+            {isMixedCart && (
+                <div className="bg-rose-50 text-rose-700 px-3 py-2 rounded text-sm mb-4">
+                    Your cart has items from multiple restaurants.{' '}
+                    <button className="bg-transparent border-none text-rose-700 underline cursor-pointer text-sm p-0" onClick={handleClearCart}>
+                        Clear Cart
+                    </button>
+                </div>
+            )}
 
             <div className="flex flex-col gap-3 mb-6">
                 {cartItems.map((item) => (
@@ -203,7 +224,7 @@ export default function Cart() {
 
                 <button
                     onClick={handlePlaceOrder}
-                    disabled={placing || insufficientBalance}
+                    disabled={placing || insufficientBalance || isMixedCart}
                     className="w-full py-3 bg-orange-600 text-white border-none rounded font-medium text-base cursor-pointer transition-colors hover:bg-orange-700 active:scale-[0.98] disabled:bg-stone-300 disabled:cursor-not-allowed disabled:transform-none"
                 >
                     {placing ? 'Placing...' : insufficientBalance ? 'Insufficient Balance' : 'Place Order'}
