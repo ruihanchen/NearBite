@@ -32,4 +32,9 @@ public enum OrderStatus {
                 .map(OrderStatus::name)
                 .toList();
     }
+
+    // single source of truth for customer cancel eligibility
+    public boolean isCustomerCancellable() {
+        return this == PLACED;
+    }
 }

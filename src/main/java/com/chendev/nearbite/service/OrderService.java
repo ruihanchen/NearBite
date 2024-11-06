@@ -217,8 +217,9 @@ public class OrderService {
         order.setStatus(newStatus);
         Order saved = orderRepository.save(order);
 
-        eventPublisher.publishEvent(
-                new OrderStatusEvent(orderId, oldStatus, newStatus, order.getUser().getId()));
+        eventPublisher.publishEvent(new OrderStatusEvent(
+                orderId, oldStatus, newStatus, order.getUser().getId(),
+                newStatus.isCustomerCancellable()));
 
         return OrderResponse.fromEntity(saved);
     }
@@ -232,20 +233,23 @@ public class OrderService {
             throw new ForbiddenException("Not your order");
         }
 
-        if (!order.getStatus().canTransitionTo(OrderStatus.CANCELLED)) {
+        // customers can only cancel before the restaurant starts working on it
+        if (!order.getStatus().isCustomerCancellable()) {
             throw new ConflictException("Cannot cancel order in " + order.getStatus() + " status");
         }
 
         refundOrder(order);
 
         OrderStatus oldStatus = order.getStatus();
-        order.setStatus(OrderStatus.CANCELLED);
+        OrderStatus newStatus = OrderStatus.CANCELLED;
+        order.setStatus(newStatus);
         Order saved = orderRepository.save(order);
 
         log.info("Order cancelled: orderId={}, userId={}, refund={}", orderId, userId, order.getTotalAmount());
 
-        eventPublisher.publishEvent(
-                new OrderStatusEvent(orderId, oldStatus, OrderStatus.CANCELLED, userId));
+        eventPublisher.publishEvent(new OrderStatusEvent(
+                orderId, oldStatus, newStatus, userId,
+                newStatus.isCustomerCancellable()));
 
         return OrderResponse.fromEntity(saved);
     }

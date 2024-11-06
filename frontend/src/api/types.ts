@@ -92,6 +92,7 @@ export interface OrderResponse {
   orderTime: string
   items: OrderItemInfo[]
   validTransitions: string[]
+  canCancel: boolean
 }
  
 export interface OrderItemInfo {
@@ -101,12 +102,12 @@ export interface OrderItemInfo {
   price: number
 }
  
-// WebSocket message shape for order status updates
 export interface OrderStatusUpdate {
   orderId: number
   oldStatus: string
   newStatus: string
   userId: number
+  canCancel: boolean
 }
 
 export interface PageResponse<T> {

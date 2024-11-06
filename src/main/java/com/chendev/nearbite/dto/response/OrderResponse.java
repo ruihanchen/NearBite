@@ -1,7 +1,6 @@
 package com.chendev.nearbite.dto.response;
 
 import com.chendev.nearbite.entity.Order;
-import com.chendev.nearbite.entity.enums.OrderStatus;
 import lombok.Data;
 
 import java.math.BigDecimal;
@@ -15,12 +14,13 @@ public class OrderResponse {
     private Long userId;
     private Long restaurantId;
     private String restaurantName;
-    private OrderStatus status;
+    private String status;
     private BigDecimal totalAmount;
     private String deliveryAddress;
     private LocalDateTime orderTime;
     private List<OrderItemInfo> items;
     private List<String> validTransitions;
+    private boolean canCancel;
 
     @Data
     public static class OrderItemInfo {
@@ -36,11 +36,13 @@ public class OrderResponse {
         dto.setUserId(order.getUser().getId());
         dto.setRestaurantId(order.getRestaurant().getId());
         dto.setRestaurantName(order.getRestaurant().getName());
-        dto.setStatus(order.getStatus());
+        dto.setStatus(order.getStatus().name());
         dto.setTotalAmount(order.getTotalAmount());
         dto.setDeliveryAddress(order.getDeliveryAddress());
         dto.setOrderTime(order.getOrderTime());
         dto.setValidTransitions(order.getStatus().validTransitions());
+        // owner uses validTransitions dropdown, customer uses canCancel button
+        dto.setCanCancel(order.getStatus().isCustomerCancellable());
 
         dto.setItems(order.getItems().stream().map(item -> {
             OrderItemInfo info = new OrderItemInfo();

@@ -78,6 +78,7 @@ class OrderServiceTest {
         assertThat(event.oldStatus()).isEqualTo(OrderStatus.PLACED);
         assertThat(event.newStatus()).isEqualTo(OrderStatus.CANCELLED);
         assertThat(event.userId()).isEqualTo(1L);
+        assertThat(event.canCancel()).isFalse();
     }
 
     @Test

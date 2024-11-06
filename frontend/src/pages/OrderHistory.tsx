@@ -84,7 +84,7 @@ export default function OrderHistory() {
                     <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${STATUS_BADGE[order.status] || 'bg-stone-100 text-stone-600'}`}>
                       {order.status.replace(/_/g, ' ')}
                     </span>
-                                        {order.validTransitions?.includes('CANCELLED') && (
+                                        {order.canCancel && (
                                             <button
                                                 onClick={() => handleCancel(order.id)}
                                                 disabled={cancelOrder.isPending}
