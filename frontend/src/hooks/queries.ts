@@ -64,7 +64,6 @@ export function useRestaurantOrders(restaurantId: number | undefined) {
             return res.data.content
         },
         enabled: !!restaurantId,
-        refetchInterval: 15_000, // owner dashboard polls for new orders
     })
 }
 

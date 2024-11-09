@@ -145,7 +145,7 @@ public class OrderService {
                 log.info("Order placed: orderId={}, userId={}, total={}", saved.getId(), userId, total);
 
                 // fires after TX commit, if DB rolls back, cart stays intact
-                eventPublisher.publishEvent(new OrderPlacedEvent(userId));
+                eventPublisher.publishEvent(new OrderPlacedEvent(userId, restaurant.getOwner().getId()));
 
                 return OrderResponse.fromEntity(saved);
             });

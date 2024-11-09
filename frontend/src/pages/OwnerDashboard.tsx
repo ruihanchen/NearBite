@@ -1,5 +1,7 @@
-import { useState, FormEvent } from 'react'
+import { useState, useEffect, useRef, FormEvent } from 'react'
 import toast from 'react-hot-toast'
+import { useQueryClient } from '@tanstack/react-query'
+import { useAuth } from '../context/AuthContext'
 import { getErrorMessage } from '../api/client'
 import {
   useMyRestaurant,
@@ -12,8 +14,11 @@ import {
 } from '../hooks/queries'
 import type { MenuItemResponse } from '../api/types'
 import { STATUS_BADGE } from '../constants/order'
+import SockJS from 'sockjs-client'
+import { Client } from '@stomp/stompjs'
 import Spinner from '../components/Spinner'
  
+const WS_URL = import.meta.env.VITE_WS_URL || 'http://localhost:8080/ws'
 const PLATFORM_FEE_RATE = 0.15
  
 interface MenuFormState {
@@ -26,6 +31,8 @@ interface MenuFormState {
 const EMPTY_FORM: MenuFormState = { name: '', description: '', price: '', available: true }
  
 export default function OwnerDashboard() {
+  const { user } = useAuth()
+  const queryClient = useQueryClient()
   const { data: restaurant, isLoading: loadingRestaurant } = useMyRestaurant()
   const { data: orders = [] } = useRestaurantOrders(restaurant?.id)
   const { data: menuItems = [] } = useRestaurantMenu(restaurant?.id)
@@ -43,6 +50,7 @@ export default function OwnerDashboard() {
   const [menuForm, setMenuForm] = useState<MenuFormState>(EMPTY_FORM)
   const [deletingId, setDeletingId] = useState<number | null>(null)
   const [togglingId, setTogglingId] = useState<number | null>(null)
+  const clientRef = useRef<Client | null>(null)
  
   const saving = createItem.isPending || updateItem.isPending
  
@@ -50,6 +58,31 @@ export default function OwnerDashboard() {
   const grossRevenue = deliveredOrders.reduce((sum, o) => sum + o.totalAmount, 0)
   const platformFee = grossRevenue * PLATFORM_FEE_RATE
   const netEarnings = grossRevenue - platformFee
+ 
+  useEffect(() => {
+    if (!user) return
+ 
+    const token = localStorage.getItem('token')
+    const stompClient = new Client({
+      webSocketFactory: () => new SockJS(WS_URL),
+      connectHeaders: {
+        Authorization: `Bearer ${token}`,
+      },
+      onConnect: () => {
+        stompClient.subscribe(`/topic/orders/${user.id}`, () => {
+          queryClient.invalidateQueries({ queryKey: ['orders', 'restaurant'] })
+        })
+      },
+      debug: () => {},
+    })
+ 
+    stompClient.activate()
+    clientRef.current = stompClient
+ 
+    return () => {
+      clientRef.current?.deactivate()
+    }
+  }, [user, queryClient])
  
   const handleUpdateStatus = (orderId: number) => {
     const newStatus = selectedStatus[orderId]
@@ -155,7 +188,7 @@ export default function OwnerDashboard() {
           </span>
         )}
       </div>
-
+ 
       <div className="bg-white rounded-lg shadow-card p-5 mb-6">
         <div className="flex justify-between">
           {[
@@ -171,7 +204,7 @@ export default function OwnerDashboard() {
           ))}
         </div>
       </div>
-
+ 
       <div className="flex border-b-2 border-stone-200 mb-6">
         {(['orders', 'menu'] as const).map((tab) => (
           <button
@@ -187,7 +220,7 @@ export default function OwnerDashboard() {
           </button>
         ))}
       </div>
-
+ 
       {activeTab === 'orders' && (
         <>
           {orders.length === 0 ? (
@@ -249,7 +282,7 @@ export default function OwnerDashboard() {
           )}
         </>
       )}
-
+ 
       {activeTab === 'menu' && (
         <>
           <button

@@ -30,6 +30,13 @@ public class OrderEventListener {
         } catch (Exception ex) {
             log.warn("Failed to clear cart after order: userId={}", event.userId(), ex);
         }
+
+        // notify owner so their dashboard refreshes
+        try {
+            messagingTemplate.convertAndSend("/topic/orders/" + event.ownerId(), "NEW_ORDER");
+        } catch (Exception ex) {
+            log.warn("Failed to notify owner: ownerId={}", event.ownerId(), ex);
+        }
     }
 
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
