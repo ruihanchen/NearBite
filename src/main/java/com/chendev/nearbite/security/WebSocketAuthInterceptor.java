@@ -2,7 +2,6 @@ package com.chendev.nearbite.security;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.messaging.Message;
 import org.springframework.messaging.MessageChannel;
 import org.springframework.messaging.MessageDeliveryException;
@@ -21,12 +20,9 @@ public class WebSocketAuthInterceptor implements ChannelInterceptor {
     private static final Logger log = LoggerFactory.getLogger(WebSocketAuthInterceptor.class);
 
     private final JwtTokenProvider tokenProvider;
-    private final RedisTemplate<String, String> redisTemplate;
 
-    public WebSocketAuthInterceptor(JwtTokenProvider tokenProvider,
-                                    RedisTemplate<String, String> redisTemplate) {
+    public WebSocketAuthInterceptor(JwtTokenProvider tokenProvider) {
         this.tokenProvider = tokenProvider;
-        this.redisTemplate = redisTemplate;
     }
 
     @Override
@@ -37,7 +33,7 @@ public class WebSocketAuthInterceptor implements ChannelInterceptor {
         if (StompCommand.CONNECT == accessor.getCommand()) {
             String token = extractToken(accessor);
             if (token != null) {
-                if (isBlacklisted(token)) {
+                if (tokenProvider.isBlacklisted(token)) {
                     log.warn("Blacklisted token used on WebSocket CONNECT");
                     throw new MessageDeliveryException("Token has been revoked");
                 }
@@ -68,16 +64,6 @@ public class WebSocketAuthInterceptor implements ChannelInterceptor {
         }
 
         return message;
-    }
-
-    private boolean isBlacklisted(String token) {
-        try {
-            return Boolean.TRUE.equals(redisTemplate.hasKey("blacklist:" + token));
-        } catch (Exception ex) {
-            // same fail-open strategy as JwtAuthenticationFilter
-            log.warn("Redis unavailable for WS blacklist check: {}", ex.getMessage());
-            return false;
-        }
     }
 
     private String extractToken(StompHeaderAccessor accessor) {

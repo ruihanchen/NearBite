@@ -3,6 +3,7 @@ package com.chendev.nearbite.config;
 import com.chendev.nearbite.repository.UserRepository;
 import com.chendev.nearbite.security.JwtAuthenticationFilter;
 import com.chendev.nearbite.security.UserPrincipal;
+import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -60,6 +61,14 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.PUT, "/api/reviews/*").hasRole("CUSTOMER")
                         .requestMatchers(HttpMethod.DELETE, "/api/reviews/*").hasRole("CUSTOMER")
                         .anyRequest().authenticated()
+                )
+                // without this, unauthenticated requests fall through as anonymous and get 403 instead of 401
+                .exceptionHandling(ex -> ex
+                        .authenticationEntryPoint((req, res, authEx) -> {
+                            res.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+                            res.setContentType("application/json");
+                            res.getWriter().write("{\"message\":\"Unauthorized\"}");
+                        })
                 );
 
         http.addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);

@@ -2,7 +2,6 @@ package com.chendev.nearbite.security;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
@@ -21,12 +20,9 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     private static final Logger log = LoggerFactory.getLogger(JwtAuthenticationFilter.class);
 
     private final JwtTokenProvider tokenProvider;
-    private final RedisTemplate<String, String> redisTemplate;
 
-    public JwtAuthenticationFilter(JwtTokenProvider tokenProvider,
-                                   RedisTemplate<String, String> redisTemplate) {
+    public JwtAuthenticationFilter(JwtTokenProvider tokenProvider) {
         this.tokenProvider = tokenProvider;
-        this.redisTemplate = redisTemplate;
     }
 
     @Override
@@ -35,33 +31,27 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         String token = getTokenFromRequest(request);
 
         if (StringUtils.hasText(token)) {
-            if (isBlacklisted(token)) {
+            if (tokenProvider.isBlacklisted(token)) {
                 log.warn("Blacklisted token used: uri={}", request.getRequestURI());
-            } else {
-                // no DB lookup: role and id are already in the token claims
-                UserPrincipal principal = tokenProvider.parseToken(token);
+                response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+                response.setContentType("application/json");
+                response.getWriter().write("{\"message\":\"Token has been revoked\"}");
+                return;
+            }
 
-                if (principal != null) {
-                    UsernamePasswordAuthenticationToken authentication =
-                            new UsernamePasswordAuthenticationToken(principal, null, principal.getAuthorities());
-                    authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
+            // no DB lookup: role and id are already in the token claims
+            UserPrincipal principal = tokenProvider.parseToken(token);
 
-                    SecurityContextHolder.getContext().setAuthentication(authentication);
-                }
+            if (principal != null) {
+                UsernamePasswordAuthenticationToken authentication =
+                        new UsernamePasswordAuthenticationToken(principal, null, principal.getAuthorities());
+                authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
+
+                SecurityContextHolder.getContext().setAuthentication(authentication);
             }
         }
 
         filterChain.doFilter(request, response);
-    }
-
-    private boolean isBlacklisted(String token) {
-        try {
-            return Boolean.TRUE.equals(redisTemplate.hasKey("blacklist:" + token));
-        } catch (Exception ex) {
-            // Redis down shouldn't block all authenticated requests, fail-open and log
-            log.warn("Redis unavailable for blacklist check: {}", ex.getMessage());
-            return false;
-        }
     }
 
     private String getTokenFromRequest(HttpServletRequest request) {
