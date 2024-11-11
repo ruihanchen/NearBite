@@ -1,57 +1,26 @@
-import { useEffect, useRef } from 'react'
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import toast from 'react-hot-toast'
-import { useQueryClient } from '@tanstack/react-query'
-import { useAuth } from '../context/AuthContext'
 import { getErrorMessage } from '../api/client'
 import { useUserOrders, useCancelOrder } from '../hooks/queries'
+import { useOrderWebSocket } from '../hooks/useOrderWebSocket'
 import { STATUS_BADGE } from '../constants/order'
-import SockJS from 'sockjs-client'
-import { Client } from '@stomp/stompjs'
 import Spinner from '../components/Spinner'
 
-const WS_URL = import.meta.env.VITE_WS_URL || 'http://localhost:8080/ws'
-
 export default function OrderHistory() {
-    const { user } = useAuth()
-    const queryClient = useQueryClient()
     const { data, isLoading, fetchNextPage, hasNextPage, isFetchingNextPage } = useUserOrders()
     const cancelOrder = useCancelOrder()
-    const clientRef = useRef<Client | null>(null)
+    const [cancellingId, setCancellingId] = useState<number | null>(null)
+    useOrderWebSocket('user')
 
     const orders = data?.pages.flatMap(page => page.content) ?? []
-
-    useEffect(() => {
-        if (!user) return
-
-        const token = localStorage.getItem('token')
-        const stompClient = new Client({
-            webSocketFactory: () => new SockJS(WS_URL),
-            connectHeaders: {
-                Authorization: `Bearer ${token}`,
-            },
-            onConnect: () => {
-                stompClient.subscribe(`/topic/orders/${user.id}`, () => {
-                    // WS confirms a status change happened, refetch to get the latest server state.
-                    // invalidateQueries refetches all loaded pages, keeping cache consistent.
-                    queryClient.invalidateQueries({ queryKey: ['orders', 'user'] })
-                })
-            },
-            debug: () => {},
-        })
-
-        stompClient.activate()
-        clientRef.current = stompClient
-
-        return () => {
-            clientRef.current?.deactivate()
-        }
-    }, [user, queryClient])
 
     const handleCancel = (orderId: number) => {
         if (!window.confirm('Cancel this order?')) return
 
+        setCancellingId(orderId)
         cancelOrder.mutate(orderId, {
+            onSettled: () => setCancellingId(null),
             onError: (err) => toast.error(getErrorMessage(err)),
         })
     }
@@ -87,7 +56,7 @@ export default function OrderHistory() {
                                         {order.canCancel && (
                                             <button
                                                 onClick={() => handleCancel(order.id)}
-                                                disabled={cancelOrder.isPending}
+                                                disabled={cancellingId === order.id}
                                                 className="px-2 py-0.5 bg-transparent border border-rose-500 text-rose-500 rounded text-xs cursor-pointer transition-colors hover:bg-rose-500 hover:text-white disabled:opacity-50"
                                             >
                                                 Cancel
@@ -97,8 +66,8 @@ export default function OrderHistory() {
                                 </div>
 
                                 <div className="border-t border-b border-stone-100 py-2 mb-2">
-                                    {order.items.map((item, i) => (
-                                        <div key={i} className="flex justify-between py-0.5 text-stone-500 text-sm">
+                                    {order.items.map((item) => (
+                                        <div key={item.menuItemId} className="flex justify-between py-0.5 text-stone-500 text-sm">
                                             <span>{item.name} &times; {item.quantity}</span>
                                             <span>${(item.price * item.quantity).toFixed(2)}</span>
                                         </div>
