@@ -9,7 +9,7 @@ import { useBalance, useTopUp } from '../hooks/queries'
 
 export default function Cart() {
     const { user } = useAuth()
-    const { cartItems, isUpdating, updateQuantity, removeFromCart, clearCart } = useCart()
+    const { cartItems, updateQuantity, removeFromCart, clearCart } = useCart()
     const { data: balance = null } = useBalance()
     const topUp = useTopUp()
     const queryClient = useQueryClient()
@@ -139,7 +139,6 @@ export default function Cart() {
                         <div className="flex items-center gap-4">
                             <div className="flex items-center gap-2">
                                 <button
-                                    disabled={isUpdating}
                                     onClick={() => handleQuantityChange(item.menuItemId, item.quantity - 1)}
                                     className="w-7 h-7 border border-stone-300 rounded bg-white flex items-center justify-center cursor-pointer text-base transition-colors hover:border-orange-600 hover:text-orange-600 active:scale-95"
                                 >
@@ -147,7 +146,6 @@ export default function Cart() {
                                 </button>
                                 <span className="min-w-[20px] text-center font-semibold">{item.quantity}</span>
                                 <button
-                                    disabled={isUpdating}
                                     onClick={() => handleQuantityChange(item.menuItemId, item.quantity + 1)}
                                     className="w-7 h-7 border border-stone-300 rounded bg-white flex items-center justify-center cursor-pointer text-base transition-colors hover:border-orange-600 hover:text-orange-600 active:scale-95"
                                 >
