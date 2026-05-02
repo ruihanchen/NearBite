@@ -1,9 +1,9 @@
 import { defineConfig } from 'vitest/config'
 import react from '@vitejs/plugin-react'
+import tailwindcss from '@tailwindcss/vite'
  
 export default defineConfig({
-  plugins: [react()],
-  // sockjs-client uses `global` which Webpack polyfills but Vite doesn't
+  plugins: [react(), tailwindcss()],
   define: {
     global: 'globalThis',
   },

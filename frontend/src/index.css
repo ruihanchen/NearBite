@@ -1,8 +1,10 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss";
  
-/* leaflet popups rely on browser defaults that Tailwind Preflight strips */
+@theme {
+  --shadow-card: 0 4px 20px -2px rgba(41, 37, 36, 0.07);
+  --shadow-card-hover: 0 8px 30px -4px rgba(41, 37, 36, 0.12);
+}
+ 
 .leaflet-popup-content a {
   color: #ea580c;
   text-decoration: underline;
