@@ -6,6 +6,16 @@ import { useCart } from '../context/CartContext'
 import { getErrorMessage } from '../api/client'
 import { useRestaurantDetail, useIsFavorited, useToggleFavorite, useSubmitReview } from '../hooks/queries'
 import { DEFAULT_CENTER } from '../constants/location'
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '../components/ui/alert-dialog'
 import Spinner from '../components/Spinner'
  
 function haversine(lat1: number, lng1: number, lat2: number, lng2: number): number {
@@ -36,26 +46,41 @@ export default function RestaurantDetail() {
   const [addedItems, setAddedItems] = useState<Record<number, boolean>>({})
   const [rating, setRating] = useState(0)
   const [comment, setComment] = useState('')
+  const [pendingItemId, setPendingItemId] = useState<number | null>(null)
  
-  const handleAddToCart = async (menuItemId: number) => {
-    if (!user) {
-      navigate('/login')
-      return
-    }
- 
+  const doAddToCart = async (menuItemId: number) => {
     try {
-      if (cartItems.length > 0 && cartItems[0].restaurantId !== Number(id)) {
-        if (!window.confirm('Your cart has items from another restaurant. Clear cart and add this item?')) {
-          return
-        }
-        await clearCart()
-      }
- 
       await addToCart(menuItemId, 1)
       setAddedItems((prev) => ({ ...prev, [menuItemId]: true }))
       setTimeout(() => {
         setAddedItems((prev) => ({ ...prev, [menuItemId]: false }))
       }, 2000)
+    } catch (err: unknown) {
+      toast.error(getErrorMessage(err))
+    }
+  }
+ 
+  const handleAddToCart = (menuItemId: number) => {
+    if (!user) {
+      navigate('/login')
+      return
+    }
+ 
+    // cross-restaurant: open dialog instead of adding directly
+    if (cartItems.length > 0 && cartItems[0].restaurantId !== Number(id)) {
+      setPendingItemId(menuItemId)
+      return
+    }
+ 
+    doAddToCart(menuItemId)
+  }
+ 
+  const handleSwitchRestaurant = async () => {
+    if (pendingItemId === null) return
+    const itemId = pendingItemId
+    try {
+      await clearCart()
+      await doAddToCart(itemId)
     } catch (err: unknown) {
       toast.error(getErrorMessage(err))
     }
@@ -115,7 +140,7 @@ export default function RestaurantDetail() {
         {restaurant.description && <p className="text-stone-500 mt-2">{restaurant.description}</p>}
         {restaurant.address && <p className="text-stone-400 text-sm mt-1">{restaurant.address}</p>}
       </div>
-
+ 
       <h2 className="text-lg font-semibold text-stone-800 mb-4 pb-2 border-b border-stone-200">Menu</h2>
  
       {menuItems.length === 0 ? (
@@ -149,7 +174,25 @@ export default function RestaurantDetail() {
           ))}
         </div>
       )}
-
+ 
+      {/* controlled dialog — opens programmatically when cross-restaurant add is detected */}
+      <AlertDialog open={pendingItemId !== null} onOpenChange={(open) => { if (!open) setPendingItemId(null) }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Switch restaurant?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Your cart has items from another restaurant. This will clear your current cart.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Keep Cart</AlertDialogCancel>
+            <AlertDialogAction onClick={handleSwitchRestaurant}>
+              Clear &amp; Add
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+ 
       <h2 className="text-lg font-semibold text-stone-800 mt-10 mb-4 pb-2 border-b border-stone-200">Reviews</h2>
  
       {user && (
@@ -159,6 +202,7 @@ export default function RestaurantDetail() {
               <button
                 key={n}
                 type="button"
+                aria-label={`Rate ${n} star${n > 1 ? 's' : ''}`}
                 className={`bg-transparent border-none text-xl cursor-pointer ${n <= rating ? 'opacity-100' : 'opacity-30'}`}
                 onClick={() => setRating(n)}
               >

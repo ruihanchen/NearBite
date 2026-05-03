@@ -13,6 +13,18 @@ import {
 import { useOrderWebSocket } from '../hooks/useOrderWebSocket'
 import type { MenuItemResponse } from '../api/types'
 import { STATUS_BADGE } from '../constants/order'
+import { Button } from '../components/ui/button'
+import {
+    AlertDialog,
+    AlertDialogAction,
+    AlertDialogCancel,
+    AlertDialogContent,
+    AlertDialogDescription,
+    AlertDialogFooter,
+    AlertDialogHeader,
+    AlertDialogTitle,
+    AlertDialogTrigger,
+} from '../components/ui/alert-dialog'
 import Spinner from '../components/Spinner'
 
 const PLATFORM_FEE_RATE = 0.15
@@ -108,7 +120,6 @@ export default function OwnerDashboard() {
     }
 
     const handleDeleteItem = (itemId: number) => {
-        if (!window.confirm('Delete this menu item?')) return
         setDeletingId(itemId)
         deleteItem.mutate(itemId, {
             onSettled: () => setDeletingId(null),
@@ -229,20 +240,20 @@ export default function OwnerDashboard() {
                                                 <select
                                                     value={selectedStatus[order.id] || ''}
                                                     onChange={(e) => setSelectedStatus((prev) => ({ ...prev, [order.id]: e.target.value }))}
-                                                    className="px-2 py-1 border border-stone-300 rounded text-sm"
+                                                    className="h-8 px-2 py-1 border border-stone-300 rounded text-sm"
                                                 >
                                                     <option value="">Change status...</option>
                                                     {order.validTransitions.map((s) => (
                                                         <option key={s} value={s}>{s.replace(/_/g, ' ')}</option>
                                                     ))}
                                                 </select>
-                                                <button
+                                                <Button
+                                                    size="sm"
                                                     onClick={() => handleUpdateStatus(order.id)}
                                                     disabled={!selectedStatus[order.id]}
-                                                    className="px-3 py-1 bg-blue-600 text-white border-none rounded text-sm cursor-pointer hover:bg-blue-700 disabled:bg-stone-300 disabled:cursor-not-allowed"
                                                 >
                                                     Update
-                                                </button>
+                                                </Button>
                                             </div>
                                         )}
                                     </div>
@@ -255,12 +266,12 @@ export default function OwnerDashboard() {
 
             {activeTab === 'menu' && (
                 <>
-                    <button
+                    <Button
+                        className="bg-teal-600 hover:bg-teal-700 mb-4"
                         onClick={() => { resetMenuForm(); setShowMenuForm(true) }}
-                        className="px-4 py-2 bg-teal-600 text-white border-none rounded cursor-pointer mb-4 hover:bg-teal-700 transition-colors"
                     >
                         + Add Menu Item
-                    </button>
+                    </Button>
 
                     {showMenuForm && (
                         <form onSubmit={handleMenuSubmit} className="bg-stone-50 p-4 rounded-lg mb-6">
@@ -293,12 +304,12 @@ export default function OwnerDashboard() {
                                 required
                             />
                             <div className="flex gap-2">
-                                <button type="submit" disabled={saving} className="px-4 py-2 bg-orange-600 text-white border-none rounded cursor-pointer hover:bg-orange-700 disabled:bg-stone-300">
+                                <Button type="submit" disabled={saving}>
                                     {saving ? 'Saving...' : editingItem ? 'Save Changes' : 'Add Item'}
-                                </button>
-                                <button type="button" onClick={resetMenuForm} className="px-4 py-2 bg-transparent border border-stone-300 rounded cursor-pointer text-stone-500">
+                                </Button>
+                                <Button type="button" variant="outline" onClick={resetMenuForm}>
                                     Cancel
-                                </button>
+                                </Button>
                             </div>
                         </form>
                     )}
@@ -321,19 +332,31 @@ export default function OwnerDashboard() {
                                     >
                                         {item.available ? 'Available' : 'Unavailable'}
                                     </button>
-                                    <button
-                                        onClick={() => handleEditClick(item)}
-                                        className="px-2 py-1 bg-transparent border border-blue-600 text-blue-600 rounded text-xs cursor-pointer hover:bg-blue-600 hover:text-white"
-                                    >
+                                    <Button variant="outline" size="sm" onClick={() => handleEditClick(item)}>
                                         Edit
-                                    </button>
-                                    <button
-                                        onClick={() => handleDeleteItem(item.id)}
-                                        disabled={deletingId === item.id}
-                                        className="px-2 py-1 bg-transparent border border-rose-500 text-rose-500 rounded text-xs cursor-pointer hover:bg-rose-500 hover:text-white"
-                                    >
-                                        Delete
-                                    </button>
+                                    </Button>
+                                    <AlertDialog>
+                                        <AlertDialogTrigger asChild>
+                                            <button
+                                                disabled={deletingId === item.id}
+                                                className="px-2 py-1 bg-transparent border border-rose-500 text-rose-500 rounded text-xs cursor-pointer hover:bg-rose-500 hover:text-white disabled:opacity-50"
+                                            >
+                                                Delete
+                                            </button>
+                                        </AlertDialogTrigger>
+                                        <AlertDialogContent>
+                                            <AlertDialogHeader>
+                                                <AlertDialogTitle>Delete this menu item?</AlertDialogTitle>
+                                                <AlertDialogDescription>This action cannot be undone.</AlertDialogDescription>
+                                            </AlertDialogHeader>
+                                            <AlertDialogFooter>
+                                                <AlertDialogCancel>Keep Item</AlertDialogCancel>
+                                                <AlertDialogAction onClick={() => handleDeleteItem(item.id)}>
+                                                    Yes, Delete
+                                                </AlertDialogAction>
+                                            </AlertDialogFooter>
+                                        </AlertDialogContent>
+                                    </AlertDialog>
                                 </div>
                             </div>
                         ))}

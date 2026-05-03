@@ -5,6 +5,17 @@ import { getErrorMessage } from '../api/client'
 import { useUserOrders, useCancelOrder } from '../hooks/queries'
 import { useOrderWebSocket } from '../hooks/useOrderWebSocket'
 import { STATUS_BADGE } from '../constants/order'
+import {
+    AlertDialog,
+    AlertDialogAction,
+    AlertDialogCancel,
+    AlertDialogContent,
+    AlertDialogDescription,
+    AlertDialogFooter,
+    AlertDialogHeader,
+    AlertDialogTitle,
+    AlertDialogTrigger,
+} from '../components/ui/alert-dialog'
 import Spinner from '../components/Spinner'
 
 export default function OrderHistory() {
@@ -16,8 +27,6 @@ export default function OrderHistory() {
     const orders = data?.pages.flatMap(page => page.content) ?? []
 
     const handleCancel = (orderId: number) => {
-        if (!window.confirm('Cancel this order?')) return
-
         setCancellingId(orderId)
         cancelOrder.mutate(orderId, {
             onSettled: () => setCancellingId(null),
@@ -54,13 +63,28 @@ export default function OrderHistory() {
                       {order.status.replace(/_/g, ' ')}
                     </span>
                                         {order.canCancel && (
-                                            <button
-                                                onClick={() => handleCancel(order.id)}
-                                                disabled={cancellingId === order.id}
-                                                className="px-2 py-0.5 bg-transparent border border-rose-500 text-rose-500 rounded text-xs cursor-pointer transition-colors hover:bg-rose-500 hover:text-white disabled:opacity-50"
-                                            >
-                                                Cancel
-                                            </button>
+                                            <AlertDialog>
+                                                <AlertDialogTrigger asChild>
+                                                    <button
+                                                        disabled={cancellingId === order.id}
+                                                        className="px-2 py-0.5 bg-transparent border border-rose-500 text-rose-500 rounded text-xs cursor-pointer transition-colors hover:bg-rose-500 hover:text-white disabled:opacity-50"
+                                                    >
+                                                        Cancel
+                                                    </button>
+                                                </AlertDialogTrigger>
+                                                <AlertDialogContent>
+                                                    <AlertDialogHeader>
+                                                        <AlertDialogTitle>Cancel this order?</AlertDialogTitle>
+                                                        <AlertDialogDescription>Your balance will be refunded.</AlertDialogDescription>
+                                                    </AlertDialogHeader>
+                                                    <AlertDialogFooter>
+                                                        <AlertDialogCancel>Keep Order</AlertDialogCancel>
+                                                        <AlertDialogAction onClick={() => handleCancel(order.id)}>
+                                                            Yes, Cancel
+                                                        </AlertDialogAction>
+                                                    </AlertDialogFooter>
+                                                </AlertDialogContent>
+                                            </AlertDialog>
                                         )}
                                     </div>
                                 </div>
