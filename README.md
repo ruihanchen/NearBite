@@ -13,12 +13,12 @@ graph LR
     end
  
     subgraph Backend
-        API["Spring Boot 3.2"]
+        API["Spring Boot 3.5"]
         WS["WebSocket STOMP"]
     end
  
-    PG[(PostgreSQL 14)]
-    Redis[(Redis 6.2)]
+    PG[(PostgreSQL 16)]
+    Redis[(Redis 7)]
  
     React -->|REST + JWT| API
     React <-->|STOMP| WS
@@ -30,9 +30,9 @@ graph LR
 
 | Layer | Stack |
 |---|---|
-| Backend | Java 17, Spring Boot 3.2, Spring Security, jjwt 0.12 |
-| Database | PostgreSQL 14, Flyway migrations, Redis 6.2 |
-| Frontend | React 18, TypeScript 5, Vite 5, React Query, Tailwind CSS, Leaflet, react-hot-toast |
+| Backend | Java 21, Spring Boot 3.5, Spring Security, jjwt 0.12 |
+| Database | PostgreSQL 16, Flyway migrations, Redis 7 |
+| Frontend | React 18, TypeScript 5.8, Vite 7, React Query, Tailwind CSS v4, shadcn/ui, Leaflet, react-hot-toast |
 | Testing | JUnit 5, Testcontainers, Vitest, Testing Library |
 | Infra | Docker, GitHub Actions CI |
 
@@ -55,15 +55,10 @@ The app starts with 16 seed restaurants around Berkeley, pre-loaded menus, and t
 | Customer | ruihan@berkeley.edu |
 | Owner | linda@ashatea.com   |
 
-## Screenshots
 
-![Home page with map and restaurant cards](screenshots/home.png)
+![Customer order flow: browse, add to cart, top up, place order](screenshots/demo-order-flow.gif)
 
-![Cart with balance and top-up](screenshots/cart.png)
-
-![Order history with real-time status updates](screenshots/orders.png)
-
-![Owner dashboard with earnings and order management](screenshots/dashboard.png)
+![Real-time updates: new order appears on owner dashboard, status changes push to customer instantly](screenshots/demo-realtime-updates.gif)
 
 ## V1 → V2: What Changed
 
@@ -71,11 +66,11 @@ The app starts with 16 seed restaurants around Berkeley, pre-loaded menus, and t
 
 **ddl-auto=update → Flyway.** V1 let Hibernate manage the schema. After using managed migrations at work for two years, `ddl-auto=update` on a personal project felt wrong. V2 has six versioned migrations (`V1__init_schema.sql` through `V6__fix_order_total_precision.sql`) and runs `ddl-auto=validate` so Hibernate only checks, never modifies.
 
-**3 unit tests → 41 tests with Testcontainers.** V1 had basic unit tests for distance math and order status transitions, but nothing that hit real infrastructure. V2 has 34 backend tests and 7 frontend tests. The backend suite includes integration tests with Testcontainers hitting real Postgres and Redis. The backend suite includes integration tests with Testcontainers hitting real Postgres and Redis. One test throws 10 concurrent orders at the same user balance to prove the optimistic lock holds and the CHECK constraint prevents overdraft. Not chasing coverage numbers. Every test exists because it caught something.
+**3 unit tests → 41 tests with Testcontainers.** V1 had basic unit tests for distance math and order status transitions, but nothing that hit real infrastructure. V2 has 34 backend tests and 7 frontend tests. The backend suite includes integration tests with Testcontainers hitting real Postgres and Redis. One test throws 10 concurrent orders at the same user balance to prove the optimistic lock holds and the CHECK constraint prevents overdraft. Not chasing coverage numbers. Every test exists because it caught something.
 
-**CRA + JavaScript → Vite + TypeScript.** Migrated off Create React App (EOL) to Vite 5. Converted the frontend to TypeScript with a typed API client, typed context providers, and typed WebSocket messages. `catch (err: any)` became `catch (err: unknown)` with `axios.isAxiosError` guards.
+**CRA + JavaScript → Vite + TypeScript.** Migrated off Create React App (EOL) to Vite 7. Converted the frontend to TypeScript with a typed API client, typed context providers, and typed WebSocket messages. `catch (err: any)` became `catch (err: unknown)` with `axios.isAxiosError` guards.
 
-**alert() → toast notifications.** V1 had 13 `window.alert()` calls. It was 2022 and I didn't know better. V2 uses react-hot-toast with a centralized `getErrorMessage()` utility. `window.confirm()` stays for two destructive actions (cancel order, delete menu item) because a custom modal for two call sites is over-engineering.
+**alert() → toast + accessible dialogs.** V1 had 13 `window.alert()` calls and `window.confirm()` for destructive actions. V2 uses react-hot-toast with a centralized `getErrorMessage()` utility. Destructive confirmations (cancel order, delete menu item, switch restaurant cart) use shadcn/ui AlertDialog backed by Radix primitives — focus trap, keyboard navigation, and screen reader announcements out of the box.
 
 **No CI → GitHub Actions.** Backend and frontend tests run in parallel on every push. Backend job uses `mvn verify` with Testcontainers. Frontend job runs `npm test` with Vitest.
 
