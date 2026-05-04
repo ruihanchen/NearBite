@@ -51,14 +51,14 @@ public class WebSocketAuthInterceptor implements ChannelInterceptor {
         if (StompCommand.SUBSCRIBE == accessor.getCommand()) {
             String destination = accessor.getDestination();
             if (destination != null && destination.startsWith("/topic/orders/")) {
-                if (accessor.getUser() == null) {
+                if (accessor.getUser() instanceof UsernamePasswordAuthenticationToken auth
+                        && auth.getPrincipal() instanceof UserPrincipal principal) {
+                    String topicUserId = destination.substring("/topic/orders/".length());
+                    if (!topicUserId.equals(String.valueOf(principal.getId()))) {
+                        throw new MessageDeliveryException("Cannot subscribe to another user's orders");
+                    }
+                } else {
                     throw new MessageDeliveryException("Not authenticated");
-                }
-                String topicUserId = destination.substring("/topic/orders/".length());
-                UserPrincipal principal = (UserPrincipal)
-                        ((UsernamePasswordAuthenticationToken) accessor.getUser()).getPrincipal();
-                if (!topicUserId.equals(String.valueOf(principal.getId()))) {
-                    throw new MessageDeliveryException("Cannot subscribe to another user's orders");
                 }
             }
         }
